@@ -21,15 +21,18 @@ struct PassportView: View {
                 }
             }
 
-            Section("Artwork cards") {
-                ForEach(MuseumData.areas) { area in
-                    if let artwork = area.artwork {
-                        HStack {
-                            Image(systemName: passport.isCheckedIn(area.id) ? "photo.artframe" : "questionmark.square.dashed")
-                            if passport.isCheckedIn(area.id) {
-                                Text(artwork)
-                            } else {
-                                Text("Check in at \(area.name)").foregroundStyle(.secondary)
+            // One section of artwork cards for each museum that has a route.
+            ForEach(MuseumData.museums) { museum in
+                if !MuseumData.areas(for: museum.id).isEmpty {
+                    Section("\(museum.name) artwork cards") {
+                        ForEach(MuseumData.areas(for: museum.id)) { area in
+                            HStack {
+                                Image(systemName: passport.isCheckedIn(area.id) ? "photo.artframe" : "questionmark.square.dashed")
+                                if passport.isCheckedIn(area.id) {
+                                    Text(area.artwork)
+                                } else {
+                                    Text("Check in at Gallery \(area.number)").foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }

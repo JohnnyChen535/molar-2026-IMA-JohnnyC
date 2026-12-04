@@ -1,160 +1,263 @@
 // The Met's floors drawn on the real city map with MapKit.
-// https://developer.apple.com/documentation/mapkit/mappolygon
-// https://developer.apple.com/documentation/mapkit/mapreader
+// MKMapView is used through UIViewRepresentable, because the floor's shapes
+// can be removed and added directly while the camera stays where it is.
+// https://developer.apple.com/documentation/mapkit/mkmapview
+// https://developer.apple.com/documentation/mapkit/mkpolygonrenderer
+// https://developer.apple.com/documentation/mapkit/displaying-an-indoor-map
 import SwiftUI
 import MapKit
 
-// A gallery with its map polygon already built.
-struct RoomShape: Identifiable {
-    let id: String
+// A gallery number shown on the map.
+class RoomLabel: NSObject, MKAnnotation {
     let room: MapRoom
-    let polygon: MKPolygon
+    let coordinate: CLLocationCoordinate2D
+
+    init(room: MapRoom) {
+        self.room = room
+        coordinate = CLLocationCoordinate2D(latitude: room.latitude, longitude: room.longitude)
+    }
 }
 
-// A background shape or facility with its map polygon already built.
-// The id includes the floor, so MapKit redraws when the floor changes.
-struct BackgroundShape: Identifiable {
-    let id: String
+// An icon for a restroom, a place to eat, a shop, a coat check, or tickets.
+class FacilityPin: NSObject, MKAnnotation {
     let shape: MapShape
-    let polygon: MKPolygon
+    let coordinate: CLLocationCoordinate2D
+
+    init(shape: MapShape) {
+        self.shape = shape
+        coordinate = CLLocationCoordinate2D(latitude: shape.latitude, longitude: shape.longitude)
+    }
 }
 
-struct MetMapView: View {
+struct MetMapView: UIViewRepresentable {
     let floorID: String
     let routeIDs: [String]
     let checkedIn: [String]
     let selectedID: String?
-    @Binding var position: MapCameraPosition
+    // The gallery to move the camera to. It moves each time focusCount goes up.
+    let focusRoom: MapRoom?
+    let focusCount: Int
     let onSelect: (String) -> Void
-    // How far away the camera is, in meters. More labels show when it is close.
-    @State private var distance: Double = 560
 
     // The Met's long side runs along Fifth Avenue.
     // Turning the map by 299 degrees makes Fifth Avenue go left to right.
     static let heading: Double = 299
     static let center = CLLocationCoordinate2D(latitude: 40.7794, longitude: -73.9634)
-    // Stay near the Met, between one room and the whole park.
-    static let bounds = MapCameraBounds(
-        centerCoordinateBounds: MKCoordinateRegion(center: center, latitudinalMeters: 1500, longitudinalMeters: 1500),
-        minimumDistance: 120, maximumDistance: 3000)
 
-    // The shapes of the current floor. They are built once per floor in loadFloor,
-    // because building hundreds of polygons on every redraw is slow.
-    @State private var rooms: [RoomShape] = []
-    @State private var background: [BackgroundShape] = []
-    @State private var facilities: [BackgroundShape] = []
-
-    var body: some View {
-        MapReader { proxy in
-            Map(position: $position, bounds: Self.bounds) {
-                // Floor, corridors, staff areas, and facilities.
-                ForEach(background) { item in
-                    MapPolygon(item.polygon)
-                        .foregroundStyle(Color(white: gray(for: item.shape.kind)))
-                        .stroke(Color(white: 0.7), lineWidth: 0.5)
-                }
-                // Galleries: white, gray on the route, black after check-in.
-                ForEach(rooms) { item in
-                    MapPolygon(item.polygon)
-                        .foregroundStyle(fill(for: item.room))
-                        .stroke(.black, lineWidth: lineWidth(for: item.room))
-                }
-                // A gallery number shows when its room is big enough on screen,
-                // so big rooms get numbers first and small rooms do not overlap.
-                ForEach(rooms) { item in
-                    if item.room.size / distance > 0.025 {
-                        Annotation("", coordinate: CLLocationCoordinate2D(latitude: item.room.latitude, longitude: item.room.longitude)) {
-                            Text(item.room.number)
-                                .font(.caption2)
-                                .foregroundStyle(checkedIn.contains(item.id) ? .white : .black)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                }
-                // Icons for restrooms, places to eat, shops, and coat checks.
-                ForEach(facilities) { item in
-                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: item.shape.latitude,
-                                                                      longitude: item.shape.longitude)) {
-                        Image(systemName: item.shape.icon)
-                            .font(.caption2)
-                            .foregroundStyle(.white)
-                            .padding(4)
-                            .background(.black, in: Circle())
-                            .allowsHitTesting(false)
-                            .accessibilityLabel(item.shape.name)
-                    }
-                }
-            }
-            .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
-            // A new id makes the map draw again from scratch when the floor changes.
-            // Without it, the old floor's shapes stayed on screen.
-            .id(floorID)
-            .onMapCameraChange { context in
-                distance = context.camera.distance
-            }
-            .onTapGesture { point in
-                // Turn the tapped screen point into a coordinate, then find its gallery.
-                if let coordinate = proxy.convert(point, from: .local) {
-                    for item in rooms {
-                        if Self.contains(coordinate, rings: item.room.rings) {
-                            onSelect(item.id)
-                            return
-                        }
-                    }
-                }
-            }
-        }
-        .onAppear { loadFloor() }
-        .onChange(of: floorID) { loadFloor() }
+    func makeUIView(context: Context) -> MKMapView {
+        let map = MKMapView()
+        map.delegate = context.coordinator
+        let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+        style.pointOfInterestFilter = .excludingAll
+        map.preferredConfiguration = style
+        map.isPitchEnabled = false
+        map.camera = MKMapCamera(lookingAtCenter: Self.center, fromDistance: 900, pitch: 0, heading: Self.heading)
+        // Stay near the Met, between one room and the whole park.
+        map.cameraBoundary = MKMapView.CameraBoundary(coordinateRegion: MKCoordinateRegion(
+            center: Self.center, latitudinalMeters: 1500, longitudinalMeters: 1500))
+        map.cameraZoomRange = MKMapView.CameraZoomRange(minCenterCoordinateDistance: 120,
+                                                        maxCenterCoordinateDistance: 3000)
+        map.addGestureRecognizer(UITapGestureRecognizer(
+            target: context.coordinator, action: #selector(Coordinator.tapped(_:))))
+        return map
     }
 
-    private func loadFloor() {
-        var newRooms: [RoomShape] = []
-        for room in FloorMapData.shared.rooms(on: floorID) {
-            newRooms.append(RoomShape(id: room.id, room: room, polygon: Self.polygon(room.rings)))
-        }
-        rooms = newRooms
+    // SwiftUI calls this when the floor, check-ins, or selection change.
+    func updateUIView(_ map: MKMapView, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.parent = self
 
-        var newBackground: [BackgroundShape] = []
-        var newFacilities: [BackgroundShape] = []
-        var number = 0
-        for shape in FloorMapData.shared.shapes(on: floorID) {
-            number += 1
-            let item = BackgroundShape(id: "\(floorID)-\(number)", shape: shape, polygon: Self.polygon(shape.rings))
-            newBackground.append(item)
-            if shape.icon != "" {
-                newFacilities.append(item)
+        if coordinator.floorID != floorID {
+            coordinator.floorID = floorID
+            coordinator.checkedIn = checkedIn
+            coordinator.selectedID = selectedID
+            coordinator.showFloor(on: map)
+        } else if coordinator.checkedIn != checkedIn || coordinator.selectedID != selectedID {
+            coordinator.checkedIn = checkedIn
+            coordinator.selectedID = selectedID
+            coordinator.drawRooms(on: map)
+            coordinator.showLabels(on: map, always: true)
+        }
+
+        if coordinator.focusCount != focusCount {
+            coordinator.focusCount = focusCount
+            if let room = focusRoom {
+                let camera = MKMapCamera(
+                    lookingAtCenter: CLLocationCoordinate2D(latitude: room.latitude, longitude: room.longitude),
+                    fromDistance: 200, pitch: 0, heading: Self.heading)
+                map.setCamera(camera, animated: true)
             }
         }
-        background = newBackground
-        facilities = newFacilities
     }
 
-    private func gray(for kind: String) -> Double {
-        if kind == "floor" { return 0.95 }
-        if kind == "corridor" { return 0.98 }
-        if kind == "staff" { return 0.86 }
-        return 0.9
-    }
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    private func fill(for room: MapRoom) -> Color {
-        if checkedIn.contains(room.id) {
-            return Color(white: 0.15)
-        }
-        if routeIDs.contains(room.id) {
-            return Color(white: 0.78)
-        }
-        return .white
-    }
+    class Coordinator: NSObject, MKMapViewDelegate {
+        var parent: MetMapView
+        var floorID = ""
+        var checkedIn: [String] = []
+        var selectedID: String?
+        var focusCount = 0
+        // The galleries of the current floor, and their shapes in the same order.
+        var rooms: [MapRoom] = []
+        var roomShapes: [MKPolygon] = []
+        // The galleries whose numbers are on the map now.
+        var labeledIDs: [String] = []
 
-    private func lineWidth(for room: MapRoom) -> CGFloat {
-        if room.id == selectedID {
-            return 3
+        init(_ parent: MetMapView) { self.parent = parent }
+
+        // Replace everything on the map with the shapes of the current floor.
+        // The camera is not touched, so the map stays where it is.
+        func showFloor(on map: MKMapView) {
+            map.removeOverlays(map.overlays)
+            map.removeAnnotations(map.annotations)
+            roomShapes = []
+            labeledIDs = []
+
+            // Floor, corridors, staff areas, and facilities.
+            for shape in FloorMapData.shared.shapes(on: floorID) {
+                let polygon = MetMapView.polygon(shape.rings)
+                // The title tells the renderer below how to color this shape.
+                polygon.title = "background " + shape.kind
+                map.addOverlay(polygon)
+                if shape.icon != "" {
+                    map.addAnnotation(FacilityPin(shape: shape))
+                }
+            }
+
+            rooms = FloorMapData.shared.rooms(on: floorID)
+            drawRooms(on: map)
+            showLabels(on: map, always: true)
         }
-        if routeIDs.contains(room.id) {
-            return 1.5
+
+        // Draw the galleries again, so their colors match the check-ins and selection.
+        func drawRooms(on map: MKMapView) {
+            map.removeOverlays(roomShapes)
+            roomShapes = []
+            for room in rooms {
+                let polygon = MetMapView.polygon(room.rings)
+                polygon.title = room.id
+                roomShapes.append(polygon)
+            }
+            map.addOverlays(roomShapes)
         }
-        return 0.5
+
+        // A gallery number shows when its room is big enough on screen,
+        // so big rooms get numbers first and small rooms do not overlap.
+        func showLabels(on map: MKMapView, always: Bool) {
+            let distance = map.camera.centerCoordinateDistance
+            var ids: [String] = []
+            var newLabels: [RoomLabel] = []
+            for room in rooms {
+                if room.size / distance > 0.028 {
+                    ids.append(room.id)
+                    newLabels.append(RoomLabel(room: room))
+                }
+            }
+            // Zooming a little usually shows the same numbers. Then nothing has to change.
+            if ids == labeledIDs && !always {
+                return
+            }
+            labeledIDs = ids
+            var oldLabels: [MKAnnotation] = []
+            for annotation in map.annotations {
+                if annotation is RoomLabel {
+                    oldLabels.append(annotation)
+                }
+            }
+            map.removeAnnotations(oldLabels)
+            map.addAnnotations(newLabels)
+        }
+
+        func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            showLabels(on: mapView, always: false)
+        }
+
+        // Colors for each shape.
+        func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            guard let polygon = overlay as? MKPolygon else {
+                return MKOverlayRenderer(overlay: overlay)
+            }
+            let renderer = MKPolygonRenderer(polygon: polygon)
+            let title = polygon.title ?? ""
+
+            if title.hasPrefix("background") {
+                var gray: CGFloat = 0.9
+                if title == "background floor" { gray = 0.95 }
+                if title == "background corridor" { gray = 0.98 }
+                if title == "background staff" { gray = 0.86 }
+                renderer.fillColor = UIColor(white: gray, alpha: 1)
+                renderer.strokeColor = UIColor(white: 0.7, alpha: 1)
+                renderer.lineWidth = 0.5
+                return renderer
+            }
+
+            // Galleries: white, gray on the route, black after check-in.
+            if checkedIn.contains(title) {
+                renderer.fillColor = UIColor(white: 0.15, alpha: 1)
+            } else if parent.routeIDs.contains(title) {
+                renderer.fillColor = UIColor(white: 0.78, alpha: 1)
+            } else {
+                renderer.fillColor = .white
+            }
+            renderer.strokeColor = .black
+            if title == selectedID {
+                renderer.lineWidth = 3
+            } else if parent.routeIDs.contains(title) {
+                renderer.lineWidth = 1.5
+            } else {
+                renderer.lineWidth = 0.5
+            }
+            return renderer
+        }
+
+        // Views for gallery numbers and facility icons.
+        func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            if let label = annotation as? RoomLabel {
+                let view = MKAnnotationView(annotation: annotation, reuseIdentifier: nil)
+                let text = UILabel()
+                text.text = label.room.number
+                text.font = .systemFont(ofSize: 11)
+                text.textColor = checkedIn.contains(label.room.id) ? .white : .black
+                text.sizeToFit()
+                view.bounds = text.bounds
+                view.addSubview(text)
+                // Taps go through to the map, so the gallery under the number opens.
+                view.isEnabled = false
+                view.isUserInteractionEnabled = false
+                return view
+            }
+            if let pin = annotation as? FacilityPin {
+                let view = MKAnnotationView(annotation: annotation, reuseIdentifier: nil)
+                let symbol = UIImage(systemName: pin.shape.icon,
+                                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 11))
+                let icon = UIImageView(image: symbol)
+                icon.tintColor = .white
+                icon.contentMode = .center
+                icon.backgroundColor = .black
+                icon.frame = CGRect(x: 0, y: 0, width: 22, height: 22)
+                icon.layer.cornerRadius = 11
+                view.bounds = icon.bounds
+                view.addSubview(icon)
+                view.isEnabled = false
+                view.isUserInteractionEnabled = false
+                view.accessibilityLabel = pin.shape.name
+                return view
+            }
+            return nil
+        }
+
+        // Turn the tapped screen point into a coordinate, then find its gallery.
+        @objc func tapped(_ gesture: UITapGestureRecognizer) {
+            guard let map = gesture.view as? MKMapView else { return }
+            let coordinate = map.convert(gesture.location(in: map), toCoordinateFrom: map)
+            for room in rooms {
+                if MetMapView.contains(coordinate, rings: room.rings) {
+                    parent.onSelect(room.id)
+                    return
+                }
+            }
+        }
     }
 
     static func coordinates(_ ring: [[Double]]) -> [CLLocationCoordinate2D] {

@@ -1,13 +1,13 @@
 import SwiftUI
-import MapKit
 
 struct MuseumView: View {
     let museum: Museum
     @Environment(PassportStore.self) private var passport
     @State private var floorID = ""
     @State private var selectedRoom: MapRoom?
-    @State private var position = MapCameraPosition.camera(
-        MapCamera(centerCoordinate: MetMapView.center, distance: 560, heading: MetMapView.heading, pitch: 0))
+    // The gallery the Met map should move to. Raising focusCount starts the move.
+    @State private var focusRoom: MapRoom?
+    @State private var focusCount = 0
 
     private var floors: [MuseumFloor] {
         FloorMapData.shared.floors(for: museum.id)
@@ -52,15 +52,22 @@ struct MuseumView: View {
                            routeIDs: routeIDs,
                            checkedIn: checkedInIDs,
                            selectedID: selectedRoom?.id,
-                           position: $position) { id in
+                           focusRoom: focusRoom,
+                           focusCount: focusCount) { id in
                     selectedRoom = FloorMapData.shared.room(id)
                 }
                 .frame(maxHeight: .infinity)
             } else if let floor = currentFloor {
-                FloorMapCanvas(floor: floor)
-                    .frame(maxHeight: .infinity)
+                FloorMapCanvas(floor: floor,
+                               rooms: FloorMapData.shared.rooms(on: floor.id),
+                               routeIDs: routeIDs,
+                               checkedIn: checkedInIDs,
+                               selectedID: selectedRoom?.id) { id in
+                    selectedRoom = FloorMapData.shared.room(id)
+                }
+                .frame(maxHeight: .infinity)
             } else {
-                Text("The map could not be opened.")
+                Text(floors.isEmpty ? "No indoor map for this place." : "The map could not be opened.")
                     .frame(maxHeight: .infinity)
             }
 
@@ -84,7 +91,7 @@ struct MuseumView: View {
                                     Image(systemName: passport.isCheckedIn(area.id) ? "checkmark.circle.fill" : "circle")
                                     Text(area.name)
                                     Spacer()
-                                    Text(area.floor).foregroundStyle(.secondary)
+                                    Text(area.number).foregroundStyle(.secondary)
                                 }
                             }
                             .foregroundStyle(.primary)
@@ -108,9 +115,12 @@ struct MuseumView: View {
         .navigationTitle(museum.name)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            // The Met opens on Floor 1, where the first route galleries are.
+            // Open on the floor of the first route gallery, or the first floor.
             if floorID == "" {
-                floorID = museum.id == "met" ? "met-1" : (floors.first?.id ?? "")
+                floorID = floors.first?.id ?? ""
+                if let first = routeAreas.first, let room = FloorMapData.shared.room(first.id) {
+                    floorID = room.floorID
+                }
             }
         }
         .sheet(item: $selectedRoom) { room in
@@ -136,10 +146,10 @@ struct MuseumView: View {
     private func showOnMap(_ id: String) {
         if let room = FloorMapData.shared.room(id) {
             floorID = room.floorID
-            withAnimation {
-                position = .camera(MapCamera(
-                    centerCoordinate: CLLocationCoordinate2D(latitude: room.latitude, longitude: room.longitude),
-                    distance: 200, heading: MetMapView.heading, pitch: 0))
+            // Only the Met map has a camera to move.
+            if museum.id == "met" {
+                focusRoom = room
+                focusCount += 1
             }
             selectedRoom = room
         }
@@ -158,10 +168,14 @@ struct RoomView: View {
     var body: some View {
         List {
             Section {
+                // The Met's galleries have an official name as well as a number.
+                if room.number != "" && room.name != "Gallery \(room.number)" {
+                    Text(room.name).font(.headline)
+                }
                 if let area {
                     Text(area.introduction)
                 } else {
-                    Text("Gallery \(room.number), \(floorName).")
+                    Text(floorName)
                 }
                 if passport.isCheckedIn(room.id) {
                     Label("Checked in", systemImage: "checkmark.circle.fill")
@@ -170,16 +184,12 @@ struct RoomView: View {
                 }
             }
 
-            if let area, let artwork = area.artwork {
+            if let area {
                 Section("Artwork") {
-                    Text(artwork).font(.headline)
-                    if let artist = area.artist, let date = area.date {
-                        Text("\(artist), \(date)").foregroundStyle(.secondary)
-                    }
-                    if let observation = area.observation {
-                        Text(observation)
-                    }
-                    if let source = area.artworkSource, let url = URL(string: source) {
+                    Text(area.artwork).font(.headline)
+                    Text("\(area.artist), \(area.date)").foregroundStyle(.secondary)
+                    Text(area.observation)
+                    if let url = URL(string: area.artworkSource) {
                         Link("Collection record", destination: url)
                     }
                 }
@@ -191,7 +201,7 @@ struct RoomView: View {
                 }
             }
         }
-        .navigationTitle(area?.name ?? room.name)
+        .navigationTitle(room.number == "" ? room.name : "Gallery \(room.number)")
         .navigationBarTitleDisplayMode(.inline)
     }
 

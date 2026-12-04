@@ -18,7 +18,9 @@ The app contains seven map levels: G, 1, 1M, 2, 3, 4, and 5. Room polygons come 
 - Each gallery also gets the length of its shorter side in meters. The app shows a gallery's number only when that side is big enough on screen.
 - Points are turned back into latitude and longitude. `Met-Geometry.json` stores zoom-17 vector tile units with tile (38606, 49248) as the origin, turned 61 degrees to match the official map (the map's `bearing` is -61). The script undoes the turn and the offset, then uses the standard Web Mercator formula. Interior holes are preserved.
 
-The app draws these shapes with MapKit's `MapPolygon`, on top of the real city map. A check against MapKit's own building outline lines up: the floor plans sit on the Met's footprint on Fifth Avenue, and the entrance fountains match. Colors and labels are the app's own; they are not a screenshot of the website.
+The app draws these shapes as `MKPolygon` overlays on an `MKMapView`, on top of the real city map. A check against MapKit's own building outline lines up: the floor plans sit on the Met's footprint on Fifth Avenue, and the entrance fountains match. Colors and labels are the app's own; they are not a screenshot of the website.
+
+`Met-Gallery-Names.json` holds the official name of each gallery by number. The names come from the public feature list of the official map (https://map-api.prod.livingmap.com/v1/maps/the_met/features), saved on December 3, 2026. Only names are saved; the Met's gallery descriptions are not copied. Some names are seasonal and will change.
 
 The route includes Galleries 111, 131, 154, 371, 700, 614, 616, 638, 760, 771, 819, and 822. It is an app-specific twelve-gallery route, not an official museum tour. These twelve have introductions and count toward the Met stamp. The other galleries can be checked in but have no introduction.
 
@@ -28,7 +30,28 @@ The route includes Galleries 111, 131, 154, 371, 700, 614, 616, 638, 760, 771, 8
 - Original drawings: https://www.moma.org/dist/sprites/map_floors/map--floor-1.svg through map--floor-6.svg
 - Attribution: The Museum of Modern Art.
 
-`MoMA-Floor-1.svg` through `MoMA-Floor-6.svg` are the original floor assets exported from the official visitor map. The bundled PNGs render those SVGs at their original aspect ratios, preserving their room shapes and labels. Floors 1–6 are available for browsing. Lower levels and MoMA check-in checkpoints are not included yet.
+`MoMA-Floor-1.svg` through `MoMA-Floor-6.svg` are the original floor assets exported from the official visitor map. The bundled PNGs render those SVGs at their original aspect ratios, preserving their room shapes and labels. Lower levels are not included.
+
+`build_moma_map.py` reads the gallery shapes from the same SVG files and adds them to `MuseumMaps.json`:
+
+- Numbered galleries (201–216, 400–421, 500–523) come from the shapes with ids like `5_501`.
+- Named gallery areas (1 North, 1 South, Sculpture Garden, Atrium, 2 South, 3 North, 3 South, 3 East, Studio, Floor 6 Galleries) come from their named shapes.
+- 72 areas in total. Points are fractions of the 783 × 286 drawing, so they line up with the bundled pictures.
+
+The MoMA route has twelve galleries. Its section names (Collection 1880s–1940s, Collection 1950s–1970s) are the labels printed on the floor maps. Artwork titles, artists, and gallery numbers come from MoMA's open collection data (https://github.com/MuseumofModernArt/collection, CC0), using the `OnView` field of the December 1, 2026 update. Works move, so the galleries may change. Observation prompts were written for this app. Artwork photographs have not been copied.
+
+- Gallery 501: [The Starry Night](https://www.moma.org/collection/works/79802).
+- Gallery 502: [Les Demoiselles d'Avignon](https://www.moma.org/collection/works/79766).
+- Gallery 503: [I and the Village](https://www.moma.org/collection/works/78984).
+- Gallery 506: [Dance (I)](https://www.moma.org/collection/works/79124).
+- Gallery 513: [Self-Portrait with Cropped Hair](https://www.moma.org/collection/works/78333).
+- Gallery 515: [Water Lilies](https://www.moma.org/collection/works/80220).
+- Gallery 517: [The Persistence of Memory](https://www.moma.org/collection/works/79018).
+- Gallery 521: [Christina's World](https://www.moma.org/collection/works/78455).
+- Gallery 402: [Vir Heroicus Sublimis](https://www.moma.org/collection/works/79250).
+- Gallery 408: [Flag](https://www.moma.org/collection/works/78805).
+- Gallery 412: [Campbell's Soup Cans](https://www.moma.org/collection/works/79809).
+- Gallery 420: [Gold Marilyn Monroe](https://www.moma.org/collection/works/79737).
 
 ## Guggenheim
 

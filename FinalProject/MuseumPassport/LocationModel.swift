@@ -1,62 +1,66 @@
-// Reference: Apple's one-time location request and authorization examples.
-// https://developer.apple.com/documentation/corelocation/cllocationmanager/requestlocation()
+// Location updates while the app is open.
+// https://developer.apple.com/documentation/corelocation/cllocationmanager
 import CoreLocation
 import Combine
 import Foundation
 
 class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var location: CLLocation?
-    @Published var message = "Location is optional. You can browse without it."
-    @Published var isUpdating = false
+    // The place you are standing at, or nil when you are not near any place.
+    @Published var nearbyPlace: Museum?
+
+    // How close counts as "arrived", in meters.
+    // GPS is less exact near tall buildings, so this is wider than one building.
+    static let arrivalDistance: Double = 150
 
     private let manager = CLLocationManager()
 
     override init() {
         super.init()
         manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        // Only report again after moving 10 meters.
+        manager.distanceFilter = 10
     }
 
-    func requestLocation() {
-        guard !isUpdating else { return }
-        switch manager.authorizationStatus {
-        case .notDetermined:
+    // Ask for permission the first time. After that, keep updating.
+    func start() {
+        if manager.authorizationStatus == .notDetermined {
             manager.requestWhenInUseAuthorization()
-        case .authorizedAlways, .authorizedWhenInUse:
-            isUpdating = true
-            message = "Finding your location…"
-            manager.requestLocation()
-        case .denied, .restricted:
-            message = "Location access is off. You can still browse and record visits manually."
-        @unknown default:
-            message = "Location is unavailable."
+        } else if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways {
+            manager.startUpdatingLocation()
         }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways {
-            requestLocation()
-        } else if manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted {
+            manager.startUpdatingLocation()
+        } else {
             location = nil
-            isUpdating = false
-            message = "Location access is off. You can still browse and record visits manually."
+            nearbyPlace = nil
         }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        isUpdating = false
-        guard let latest = locations.last, latest.horizontalAccuracy >= 0,
-              abs(latest.timestamp.timeIntervalSinceNow) < 120 else {
-            message = "A recent location is unavailable. Try again."
-            return
-        }
+        guard let latest = locations.last else { return }
         location = latest
-        message = "Approximate location. It does not verify museum entry."
+
+        // Find a place within the arrival distance.
+        var found: Museum?
+        for place in MuseumData.places {
+            let placeLocation = CLLocation(latitude: place.latitude, longitude: place.longitude)
+            if latest.distance(from: placeLocation) < Self.arrivalDistance {
+                found = place
+            }
+        }
+        // Only change the value when it is different, so the screen does not redraw for nothing.
+        if found != nearbyPlace {
+            nearbyPlace = found
+        }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        isUpdating = false
-        message = "Could not find your location. You can try again or browse without it."
+        // Keep the last known location. The map still works without it.
     }
 
     func distance(to museum: Museum) -> String? {
@@ -64,8 +68,8 @@ class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         let museumLocation = CLLocation(latitude: museum.latitude, longitude: museum.longitude)
         let meters = location.distance(from: museumLocation)
         if meters < 1000 {
-            return String(format: "About %.0f m away", meters)
+            return String(format: "%.0f m", meters)
         }
-        return String(format: "About %.1f km away", meters / 1000)
+        return String(format: "%.1f km", meters / 1000)
     }
 }

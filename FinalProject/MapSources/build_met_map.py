@@ -7,7 +7,8 @@ import json, math, sys
 root, out = sys.argv[1], sys.argv[2]
 geo = json.load(open(root + '/MapSources/Met-Geometry.json'))
 old = json.load(open(root + '/MuseumPassport/Maps/MuseumMaps.json'))
-old_names = {r['id']: r['name'] for r in old['rooms']}
+# Official gallery names by gallery number, saved from the Met's public map.
+names = json.load(open(root + '/MapSources/Met-Gallery-Names.json'))
 
 # Met-Geometry.json uses zoom-17 vector tile units, moved so tile (38606, 49248)
 # is the origin and turned 61 degrees to match the official map.
@@ -65,7 +66,7 @@ for level in order:
                 size = min(max(xs) - min(xs), max(ys) - min(ys)) * METERS
                 rid = 'met-' + f['name']
                 rooms.append({'id': rid, 'museumID': 'met', 'floorID': fid, 'number': f['name'],
-                              'name': old_names.get(rid, 'Gallery ' + f['name']),
+                              'name': names.get(f['name'], 'Gallery ' + f['name']),
                               'latitude': lat, 'longitude': lng, 'size': round(size, 1), 'rings': rings})
             else:
                 kind = {'floor': 'floor', 'corridor': 'corridor', 'back_of_house': 'staff'}.get(f['type'], 'facility')
@@ -75,7 +76,9 @@ for level in order:
                 shapes.append({'floorID': fid, 'kind': kind, 'type': f['type'], 'name': name,
                                'latitude': lat, 'longitude': lng, 'rings': rings})
 
-others = [f for f in old['floors'] if f['museumID'] != 'met']
-json.dump({'floors': floors + others, 'rooms': rooms, 'shapes': shapes},
+# Keep the floors and rooms of the other museums as they are.
+other_floors = [f for f in old['floors'] if f['museumID'] != 'met']
+other_rooms = [r for r in old['rooms'] if r['museumID'] != 'met']
+json.dump({'floors': floors + other_floors, 'rooms': rooms + other_rooms, 'shapes': shapes},
           open(out, 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(rooms), 'rooms', len(shapes), 'shapes')

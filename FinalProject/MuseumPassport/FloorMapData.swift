@@ -25,13 +25,13 @@ struct MapRoom: Codable, Identifiable, Hashable {
     let floorID: String
     let number: String
     let name: String
-    // Label position.
+    // Label position and shorter side in meters. Only used on the Met's MapKit map.
     let latitude: Double
     let longitude: Double
-    // Shorter side of the room in meters.
     let size: Double
-    // Each point is [latitude, longitude].
     // The first ring is the outline, the others are holes.
+    // The Met: each point is [latitude, longitude].
+    // MoMA: each point is [x, y] as a fraction of the floor picture.
     let rings: [[[Double]]]
 }
 

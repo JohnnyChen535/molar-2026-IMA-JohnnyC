@@ -11,7 +11,11 @@ Allow about 3 minutes. Use the current saved progress; there is no need to clear
 
 ## Walkthrough
 
-1. Open Explore and show the three museums on the map and in the list.
+1. Open Explore. If you are in 370 Jay Street, the arrival card should already be showing. Tap "Check in".
+
+   “The app reads my location while it is open. When I am within 150 meters of a place, it tells me I have arrived. I added this building so I can show it here.”
+
+   Then show the notebook map: drag it, and tap the list button to slide in the places sidebar with the distance to each museum.
 
    “Museum Passport helps me keep a personal record of museum visits. My first version has three museums in New York, with one interactive route at The Met.”
 
@@ -35,16 +39,22 @@ Allow about 3 minutes. Use the current saved progress; there is no need to clear
 
    “Passport shows the stamps, the artwork cards I unlocked, and every check-in with its time. Twelve Met galleries earn the Met stamp.”
 
-7. If time allows, relaunch the app to show saved progress, or open MoMA or the Guggenheim.
+7. Open MoMA. Tap a gallery on the floor picture, then open Gallery 501 from the route list.
 
-   “Progress is stored on this phone. The other two museums have maps and one check-in for now. NFC and gallery routes for them are future work.”
+   “MoMA uses the museum's own floor pictures. I read each gallery's shape from the official SVG file, so the galleries can be tapped. The Starry Night is in Gallery 501, according to MoMA's open collection data.”
+
+8. If time allows, relaunch the app to show saved progress, or open the Guggenheim.
+
+   “Progress is stored on this phone. The Guggenheim has its map and one check-in for now. NFC and a Guggenheim route are future work.”
 
 ## Explaining the code
 
+- `CityMapView.swift` is the notebook map. The map is made gray and then tinted with two blend modes: screen turns dark lines into the ink color, and multiply turns white into the paper color. The pins are drawn above the map; `placePins` asks the map where each coordinate is on the screen every time the map moves.
+- `LocationModel.swift` gets location updates. For each update, a for loop measures the distance to every place and remembers one that is closer than 150 meters.
 - `MuseumData.swift` contains the museums and the twelve Met route galleries, each with an artwork from the Met Collection API. Each gallery has a `museumID`, so a for loop can find the galleries of one museum.
 - `FloorMapData.swift` reads the floors, galleries, and gray background shapes from the bundled JSON file. `MapSources/build_met_map.py` made that file from the official map geometry.
-- `MetMapView.swift` draws each gallery with `MapPolygon`. Each point is a latitude and longitude. When you tap, `MapReader` turns the screen point into a coordinate, and `contains` checks each gallery: it counts how many edges a line from the point crosses, and an odd number means inside.
-- `FloorMapCanvas.swift` shows the MoMA and Guggenheim pictures with pinch to zoom.
+- `MetMapView.swift` wraps an `MKMapView`. Each gallery is an `MKPolygon` whose points are latitudes and longitudes. `showFloor` removes the old floor's shapes and adds the new ones, without moving the camera. `rendererFor` picks each shape's color: white, gray for the route, black after check-in. When you tap, the map turns the screen point into a coordinate, and `contains` checks each gallery: it counts how many edges a line from the point crosses, and an odd number means inside.
+- `FloorMapCanvas.swift` shows the MoMA and Guggenheim pictures with pinch to zoom. MoMA's gallery points are fractions of the picture: an x value of 0.5 means halfway across. Multiplying by the picture's width and height gives the drawing position, and the same shapes are used to find the tapped gallery.
 - `MuseumView.swift` puts the floor picker, map, and gallery list on one screen, and shows the gallery sheet.
 - `PassportStore.swift` keeps one array of check-ins. Stamps and counts are worked out from that array. It encodes the array as JSON data in UserDefaults and loads it when the app opens again.
 
@@ -52,15 +62,20 @@ The main supplementary topic to explain is turning the official map's tile coord
 
 ## iPhone checks
 
+- [ ] Walk up to a place and confirm the arrival card appears; close it and confirm it stays closed.
+- [ ] Drag and pinch the city map and confirm the pins stay on their places.
+- [ ] Open and close the places sidebar.
 - [ ] Pinch and drag the map without accidentally selecting a room.
 - [ ] Tap galleries at different zoom levels and confirm the correct one opens.
 - [ ] Tap outside the galleries and confirm nothing opens.
+- [ ] Move and zoom the Met map, then switch floors back and forth quickly; confirm the map stays where it was.
 - [ ] Switch floors and confirm each floor lines up with the building on the map.
 - [ ] Zoom in and confirm more gallery numbers appear without overlapping.
 - [ ] Confirm the facility icons sit in the right places.
 - [ ] Tap a small gallery after zooming and confirm the right one opens.
 - [ ] Check in a new gallery and check that the fill follows its room outline.
 - [ ] Undo a check-in and confirm the map and Passport update.
-- [ ] Check in at MoMA and the Guggenheim and confirm their stamps appear.
+- [ ] Tap MoMA galleries on Floors 2, 4, and 5 and confirm the right one opens.
+- [ ] Check in at the Guggenheim and confirm its stamp appears.
 - [ ] Close and reopen the app; confirm check-ins remain saved.
 - [ ] Try larger text and VoiceOver, using the gallery list.

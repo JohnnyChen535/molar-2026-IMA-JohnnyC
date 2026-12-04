@@ -9,17 +9,18 @@ struct Museum: Identifiable, Hashable {
     let guideURL: String
 }
 
+// A route gallery with an introduction and one artwork.
 struct ExhibitionArea: Identifiable {
     let id: String
     let museumID: String
+    let number: String
     let name: String
-    let floor: String
     let introduction: String
-    let artwork: String?
-    let observation: String?
-    let artist: String?
-    let date: String?
-    let artworkSource: String?
+    let artwork: String
+    let observation: String
+    let artist: String
+    let date: String
+    let artworkSource: String
 }
 
 enum MuseumData {
@@ -33,84 +34,173 @@ enum MuseumData {
                latitude: 40.7830, longitude: -73.9590, guideURL: "https://www.guggenheim.org/plan-your-visit")
     ]
 
-    // The Met route. Gallery numbers follow the official Met map.
+    // A place for showing the arrival prompt in class. It has no indoor map
+    // and does not count as a museum stamp.
+    static let demoPlace = Museum(id: "370jay", name: "370 Jay Street", neighborhood: "Downtown Brooklyn",
+                                  latitude: 40.6926, longitude: -73.9875, guideURL: "")
+
+    // Everything shown on the city map: the museums and the demo place.
+    static let places = museums + [demoPlace]
+
+    // The Met route. Gallery names and numbers follow the official Met map.
     // Artwork titles, dates, and gallery numbers come from the Met Collection API,
     // checked on December 3, 2026. The observation prompts are my own.
     // https://metmuseum.github.io/
-    static let areas = [
-        ExhibitionArea(id: "met-131", museumID: "met", name: "The Temple of Dendur", floor: "Floor 1",
+    static let metAreas = [
+        ExhibitionArea(id: "met-131", museumID: "met", number: "131", name: "The Temple of Dendur",
                        introduction: "Gallery 131 in the Egyptian Art galleries.",
                        artwork: "Sphinx of Hatshepsut",
                        observation: "Look at how the human face and lion’s body are joined.",
                        artist: "Ancient Egyptian", date: "ca. 1473–1458 BCE",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/544442"),
-        ExhibitionArea(id: "met-111", museumID: "met", name: "Egyptian Art 111", floor: "Floor 1",
+        ExhibitionArea(id: "met-111", museumID: "met", number: "111", name: "The Middle Kingdom",
                        introduction: "Gallery 111 in the Egyptian Art galleries.",
                        artwork: "Hippopotamus (“William”)",
                        observation: "Find the river plants painted on his body. Why would they be there?",
                        artist: "Ancient Egyptian", date: "ca. 1961–1878 B.C.",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/544227"),
-        ExhibitionArea(id: "met-154", museumID: "met", name: "Greek and Roman Art 154", floor: "Floor 1",
+        ExhibitionArea(id: "met-154", museumID: "met", number: "154", name: "Greek Art: Sixth Century B.C.",
                        introduction: "Gallery 154 in the Greek and Roman Art galleries.",
                        artwork: "Marble statue of a kouros (youth)",
                        observation: "Compare his straight pose with the Egyptian statues you saw earlier.",
                        artist: "Greek, Attic", date: "ca. 590–580 BCE",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/253370"),
-        ExhibitionArea(id: "met-371", museumID: "met", name: "European Armor", floor: "Floor 1",
+        ExhibitionArea(id: "met-371", museumID: "met", number: "371", name: "European Armor for Field and Tournament",
                        introduction: "Gallery 371. Compare armor made for movement and armor made for protection.",
                        artwork: "Armor",
                        observation: "Look at the joints. How could a person bend an arm or a knee in this?",
                        artist: "Northern German", date: "ca. 1560–65",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/22270"),
-        ExhibitionArea(id: "met-700", museumID: "met", name: "Engelhard Court", floor: "Floor 1",
+        ExhibitionArea(id: "met-700", museumID: "met", number: "700", name: "The Charles Engelhard Court",
                        introduction: "Gallery 700 in the American Wing. Look at how the building frames the sculpture.",
                        artwork: "Diana",
                        observation: "Walk around her. From which side does the bow look most balanced?",
                        artist: "Augustus Saint-Gaudens", date: "1892–93, cast 1928",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/11998"),
-        ExhibitionArea(id: "met-614", museumID: "met", name: "European Paintings 614", floor: "Floor 2",
+        ExhibitionArea(id: "met-614", museumID: "met", number: "614", name: "Look Again: European Paintings 1300–1800",
                        introduction: "Gallery 614 in the European Paintings galleries.",
                        artwork: "Young Woman with a Water Pitcher",
                        observation: "Follow the light from the window. Which things does it touch first?",
                        artist: "Johannes Vermeer", date: "ca. 1662",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/437881"),
-        ExhibitionArea(id: "met-616", museumID: "met", name: "European Paintings 616", floor: "Floor 2",
+        ExhibitionArea(id: "met-616", museumID: "met", number: "616", name: "Look Again: European Paintings 1300–1800",
                        introduction: "Gallery 616 in the European Paintings galleries.",
                        artwork: "Aristotle with a Bust of Homer",
                        observation: "Look at his hands. One rests on the bust, the other on a gold chain.",
                        artist: "Rembrandt", date: "1653",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/437394"),
-        ExhibitionArea(id: "met-638", museumID: "met", name: "European Paintings 638", floor: "Floor 2",
+        ExhibitionArea(id: "met-638", museumID: "met", number: "638", name: "Ecologies of Painting",
                        introduction: "Gallery 638 in the European Paintings galleries.",
                        artwork: "The Harvesters",
                        observation: "Count how many different things people are doing in the field.",
                        artist: "Pieter Bruegel the Elder", date: "1565",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/435809"),
-        ExhibitionArea(id: "met-760", museumID: "met", name: "Exploration and Excavation", floor: "Floor 2",
+        ExhibitionArea(id: "met-760", museumID: "met", number: "760", name: "Exploration and Excavation",
                        introduction: "Gallery 760 in the American Wing.",
                        artwork: "Washington Crossing the Delaware",
                        observation: "Follow the diagonal lines. Where do they lead your eye?",
                        artist: "Emanuel Leutze", date: "1851",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/11417"),
-        ExhibitionArea(id: "met-771", museumID: "met", name: "Gilded Age Portraiture", floor: "Floor 2",
+        ExhibitionArea(id: "met-771", museumID: "met", number: "771", name: "Gilded Age Portraiture",
                        introduction: "Gallery 771 in the American Wing. Portraits use pose and clothing to shape a public image.",
                        artwork: "Madame X (Virginie Amélie Avegno Gautreau)",
                        observation: "Look at the silhouette and the angle of the head.",
                        artist: "John Singer Sargent", date: "1883–84",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/12127"),
-        ExhibitionArea(id: "met-819", museumID: "met", name: "European Paintings 819", floor: "Floor 2",
+        ExhibitionArea(id: "met-819", museumID: "met", number: "819", name: "Monet Mid-to-Late Career",
                        introduction: "Gallery 819 in the European Paintings galleries.",
                        artwork: "Bridge over a Pond of Water Lilies",
                        observation: "Step back, then step close. When does the bridge turn into brushstrokes?",
                        artist: "Claude Monet", date: "1899",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/437127"),
-        ExhibitionArea(id: "met-822", museumID: "met", name: "European Paintings 822", floor: "Floor 2",
+        ExhibitionArea(id: "met-822", museumID: "met", number: "822", name: "The Annenberg Collection",
                        introduction: "Gallery 822 in the European Paintings galleries.",
                        artwork: "Wheat Field with Cypresses",
                        observation: "Trace the swirls in the sky with your eyes. Where does the wind blow?",
                        artist: "Vincent van Gogh", date: "1889",
                        artworkSource: "https://www.metmuseum.org/art/collection/search/436535")
     ]
+
+    // The MoMA route. Names are the section labels on MoMA's floor maps.
+    // Artwork titles, artists, and gallery numbers come from
+    // MoMA's open collection data, updated December 1, 2026.
+    // https://github.com/MuseumofModernArt/collection
+    static let momaAreas = [
+        ExhibitionArea(id: "moma-501", museumID: "moma", number: "501", name: "Collection 1880s–1940s",
+                       introduction: "Gallery 501 on Floor 5.",
+                       artwork: "The Starry Night",
+                       observation: "Compare the still village with the moving sky. Which part feels louder?",
+                       artist: "Vincent van Gogh", date: "1889",
+                       artworkSource: "https://www.moma.org/collection/works/79802"),
+        ExhibitionArea(id: "moma-502", museumID: "moma", number: "502", name: "Collection 1880s–1940s",
+                       introduction: "Gallery 502 on Floor 5.",
+                       artwork: "Les Demoiselles d’Avignon",
+                       observation: "Look at the faces. How many different ways are they drawn?",
+                       artist: "Pablo Picasso", date: "1907",
+                       artworkSource: "https://www.moma.org/collection/works/79766"),
+        ExhibitionArea(id: "moma-503", museumID: "moma", number: "503", name: "Collection 1880s–1940s",
+                       introduction: "Gallery 503 on Floor 5.",
+                       artwork: "I and the Village",
+                       observation: "Find the small scenes hidden inside the big faces.",
+                       artist: "Marc Chagall", date: "1911",
+                       artworkSource: "https://www.moma.org/collection/works/78984"),
+        ExhibitionArea(id: "moma-506", museumID: "moma", number: "506", name: "Collection 1880s–1940s",
+                       introduction: "Gallery 506 on Floor 5.",
+                       artwork: "Dance (I)",
+                       observation: "Follow the circle of hands. Where is it broken?",
+                       artist: "Henri Matisse", date: "1909",
+                       artworkSource: "https://www.moma.org/collection/works/79124"),
+        ExhibitionArea(id: "moma-513", museumID: "moma", number: "513", name: "Collection 1880s–1940s",
+                       introduction: "Gallery 513 on Floor 5.",
+                       artwork: "Self-Portrait with Cropped Hair",
+                       observation: "Look at what lies on the floor around her. What story does it tell?",
+                       artist: "Frida Kahlo", date: "1940",
+                       artworkSource: "https://www.moma.org/collection/works/78333"),
+        ExhibitionArea(id: "moma-515", museumID: "moma", number: "515", name: "Collection 1880s–1940s",
+                       introduction: "Gallery 515 on Floor 5.",
+                       artwork: "Water Lilies",
+                       observation: "Stand close, then far away. Where does the water end and the sky begin?",
+                       artist: "Claude Monet", date: "1914–26",
+                       artworkSource: "https://www.moma.org/collection/works/80220"),
+        ExhibitionArea(id: "moma-517", museumID: "moma", number: "517", name: "Collection 1880s–1940s",
+                       introduction: "Gallery 517 on Floor 5.",
+                       artwork: "The Persistence of Memory",
+                       observation: "The painting is small. How does its size change how you look at it?",
+                       artist: "Salvador Dalí", date: "1931",
+                       artworkSource: "https://www.moma.org/collection/works/79018"),
+        ExhibitionArea(id: "moma-521", museumID: "moma", number: "521", name: "Collection 1880s–1940s",
+                       introduction: "Gallery 521 on Floor 5.",
+                       artwork: "Christina’s World",
+                       observation: "Follow the line from her hand to the house. How far does it feel?",
+                       artist: "Andrew Wyeth", date: "1948",
+                       artworkSource: "https://www.moma.org/collection/works/78455"),
+        ExhibitionArea(id: "moma-402", museumID: "moma", number: "402", name: "Collection 1950s–1970s",
+                       introduction: "Gallery 402 on Floor 4.",
+                       artwork: "Vir Heroicus Sublimis",
+                       observation: "Stand close, as the artist wanted. How do the thin lines divide the red?",
+                       artist: "Barnett Newman", date: "1950–51",
+                       artworkSource: "https://www.moma.org/collection/works/79250"),
+        ExhibitionArea(id: "moma-408", museumID: "moma", number: "408", name: "Collection 1950s–1970s",
+                       introduction: "Gallery 408 on Floor 4.",
+                       artwork: "Flag",
+                       observation: "Look at the surface. Can you find the newspaper under the paint?",
+                       artist: "Jasper Johns", date: "1954–55",
+                       artworkSource: "https://www.moma.org/collection/works/78805"),
+        ExhibitionArea(id: "moma-412", museumID: "moma", number: "412", name: "Collection 1950s–1970s",
+                       introduction: "Gallery 412 on Floor 4.",
+                       artwork: "Campbell’s Soup Cans",
+                       observation: "Find the differences between the cans. Are any two the same?",
+                       artist: "Andy Warhol", date: "1962",
+                       artworkSource: "https://www.moma.org/collection/works/79809"),
+        ExhibitionArea(id: "moma-420", museumID: "moma", number: "420", name: "Collection 1950s–1970s",
+                       introduction: "Gallery 420 on Floor 4.",
+                       artwork: "Gold Marilyn Monroe",
+                       observation: "Notice how small the face is in all that gold. Why leave so much space?",
+                       artist: "Andy Warhol", date: "1962",
+                       artworkSource: "https://www.moma.org/collection/works/79737")
+    ]
+
+    static let areas = metAreas + momaAreas
 
     static func areas(for museumID: String) -> [ExhibitionArea] {
         var result: [ExhibitionArea] = []
@@ -131,19 +221,23 @@ enum MuseumData {
         return nil
     }
 
-    // Name for a check-in: a gallery name or a museum name.
-    static func placeName(_ id: String) -> String {
-        if let area = area(id) {
-            return area.name
-        }
-        if let room = FloorMapData.shared.room(id) {
-            return room.name
-        }
-        for museum in museums {
+    static func museumName(_ id: String) -> String {
+        for museum in places {
             if museum.id == id {
                 return museum.name
             }
         }
         return "Unknown place"
+    }
+
+    // Name for a check-in: "MoMA · Gallery 501" for a gallery, or just the museum name.
+    static func placeName(_ id: String) -> String {
+        if let room = FloorMapData.shared.room(id) {
+            if room.number == "" {
+                return "\(museumName(room.museumID)) · \(room.name)"
+            }
+            return "\(museumName(room.museumID)) · Gallery \(room.number)"
+        }
+        return museumName(id)
     }
 }
