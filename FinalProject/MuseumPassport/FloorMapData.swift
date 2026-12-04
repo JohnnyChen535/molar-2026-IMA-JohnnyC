@@ -28,6 +28,8 @@ struct MapRoom: Codable, Identifiable, Hashable {
     // Label position.
     let latitude: Double
     let longitude: Double
+    // Shorter side of the room in meters.
+    let size: Double
     // Each point is [latitude, longitude].
     // The first ring is the outline, the others are holes.
     let rings: [[[Double]]]
@@ -37,8 +39,24 @@ struct MapRoom: Codable, Identifiable, Hashable {
 struct MapShape: Codable {
     let floorID: String
     let kind: String
+    // The source category, like toilet, cafe, or shop.
+    let type: String
     let name: String
+    let latitude: Double
+    let longitude: Double
     let rings: [[[Double]]]
+
+    // SF Symbol for visitor facilities. Empty means no icon.
+    var icon: String {
+        if type == "toilet" { return "toilet" }
+        if type == "restaurant" { return "fork.knife" }
+        if type == "cafe" { return "cup.and.saucer" }
+        if type == "bar" { return "wineglass" }
+        if type == "shop" { return "bag" }
+        if type == "cloakroom" { return "hanger" }
+        if type == "tickets" { return "ticket" }
+        return ""
+    }
 }
 
 struct FloorMapData: Codable {

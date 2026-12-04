@@ -7,7 +7,7 @@ struct MuseumView: View {
     @State private var floorID = ""
     @State private var selectedRoom: MapRoom?
     @State private var position = MapCameraPosition.camera(
-        MapCamera(centerCoordinate: MetMapView.center, distance: 900, heading: MetMapView.heading, pitch: 0))
+        MapCamera(centerCoordinate: MetMapView.center, distance: 560, heading: MetMapView.heading, pitch: 0))
 
     private var floors: [MuseumFloor] {
         FloorMapData.shared.floors(for: museum.id)
@@ -22,7 +22,7 @@ struct MuseumView: View {
         return floors.first
     }
 
-    // The five galleries with an introduction, used for the stamp.
+    // The route galleries with an introduction, used for the stamp.
     private var routeAreas: [ExhibitionArea] {
         MuseumData.areas(for: museum.id)
     }
@@ -150,7 +150,7 @@ struct RoomView: View {
     let room: MapRoom
     @Environment(PassportStore.self) private var passport
 
-    // Only the five route galleries have an introduction and artwork.
+    // Only the route galleries have an introduction and artwork.
     private var area: ExhibitionArea? {
         MuseumData.area(room.id)
     }

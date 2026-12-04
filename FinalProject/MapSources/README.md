@@ -14,12 +14,13 @@ The app contains seven map levels: G, 1, 1M, 2, 3, 4, and 5. Room polygons come 
 `build_met_map.py` turns `Met-Geometry.json` into the Met part of `MuseumMaps.json`:
 
 - Every numbered gallery (440 in total) becomes a room that can be tapped and checked in. Three galleries without a number in the source are left out.
-- Floors, corridors, staff areas, and facilities become gray background shapes.
+- Floors, corridors, staff areas, and facilities become gray background shapes. Each keeps its source category (toilet, cafe, restaurant, bar, shop, cloakroom, tickets), which the app uses to pick an icon.
+- Each gallery also gets the length of its shorter side in meters. The app shows a gallery's number only when that side is big enough on screen.
 - Points are turned back into latitude and longitude. `Met-Geometry.json` stores zoom-17 vector tile units with tile (38606, 49248) as the origin, turned 61 degrees to match the official map (the map's `bearing` is -61). The script undoes the turn and the offset, then uses the standard Web Mercator formula. Interior holes are preserved.
 
 The app draws these shapes with MapKit's `MapPolygon`, on top of the real city map. A check against MapKit's own building outline lines up: the floor plans sit on the Met's footprint on Fifth Avenue, and the entrance fountains match. Colors and labels are the app's own; they are not a screenshot of the website.
 
-The route includes Galleries 131, 371, 700, 760, and 771. It is an app-specific five-gallery route, not an official museum tour. These five have introductions and count toward the Met stamp. The other galleries can be checked in but have no introduction.
+The route includes Galleries 111, 131, 154, 371, 700, 614, 616, 638, 760, 771, 819, and 822. It is an app-specific twelve-gallery route, not an official museum tour. These twelve have introductions and count toward the Met stamp. The other galleries can be checked in but have no introduction.
 
 ## MoMA
 
@@ -40,10 +41,19 @@ The app renders page 3 of this guide without changing the drawing. This is a bui
 
 ## Artwork records
 
-These three collection records supplied artwork titles, artist/date information, and gallery numbers. Observation prompts were written for this app. Artwork photographs have not been copied.
+These collection records supplied artwork titles, artist or culture, dates, and gallery numbers. They were read from the Met Collection API on December 3, 2026. Observation prompts were written for this app. Artwork photographs have not been copied.
 
+- Gallery 111: [Hippopotamus ("William")](https://www.metmuseum.org/art/collection/search/544227).
 - Gallery 131: [Sphinx of Hatshepsut](https://www.metmuseum.org/art/collection/search/544442).
+- Gallery 154: [Marble statue of a kouros (youth)](https://www.metmuseum.org/art/collection/search/253370).
+- Gallery 371: [Armor](https://www.metmuseum.org/art/collection/search/22270).
+- Gallery 700: [Diana](https://www.metmuseum.org/art/collection/search/11998).
+- Gallery 614: [Young Woman with a Water Pitcher](https://www.metmuseum.org/art/collection/search/437881).
+- Gallery 616: [Aristotle with a Bust of Homer](https://www.metmuseum.org/art/collection/search/437394).
+- Gallery 638: [The Harvesters](https://www.metmuseum.org/art/collection/search/435809).
 - Gallery 760: [Washington Crossing the Delaware](https://www.metmuseum.org/art/collection/search/11417).
 - Gallery 771: [Madame X](https://www.metmuseum.org/art/collection/search/12127).
+- Gallery 819: [Bridge over a Pond of Water Lilies](https://www.metmuseum.org/art/collection/search/437127).
+- Gallery 822: [Wheat Field with Cypresses](https://www.metmuseum.org/art/collection/search/436535).
 
 The JSON endpoint is https://collectionapi.metmuseum.org/public/collection/v1/objects/{objectID}. No API credentials are included in the project.

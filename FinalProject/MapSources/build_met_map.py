@@ -16,6 +16,8 @@ ANGLE = math.radians(61)
 BASE_X = 38606 * 4096
 BASE_Y = 49248 * 4096
 WORLD = 4096 * 2 ** 17
+# Meters per tile unit at the Met's latitude.
+METERS = 40075016.686 * math.cos(math.radians(40.78)) / WORLD
 
 def to_lat_lng(point):
     u, v = point
@@ -54,15 +56,24 @@ for level in order:
         for poly in polygons(f):
             # First ring is the outline, the others are holes.
             rings = [[to_lat_lng(p) for p in ring] for ring in poly]
+            lat, lng = to_lat_lng(center(poly[0]))
             if f['type'] == 'gallery' and f['name']:
-                lat, lng = to_lat_lng(center(poly[0]))
+                # Shorter side of the room in meters. The app uses it to decide
+                # when the room is big enough on screen to show its number.
+                xs = [p[0] for p in poly[0]]
+                ys = [p[1] for p in poly[0]]
+                size = min(max(xs) - min(xs), max(ys) - min(ys)) * METERS
                 rid = 'met-' + f['name']
                 rooms.append({'id': rid, 'museumID': 'met', 'floorID': fid, 'number': f['name'],
                               'name': old_names.get(rid, 'Gallery ' + f['name']),
-                              'latitude': lat, 'longitude': lng, 'rings': rings})
+                              'latitude': lat, 'longitude': lng, 'size': round(size, 1), 'rings': rings})
             else:
                 kind = {'floor': 'floor', 'corridor': 'corridor', 'back_of_house': 'staff'}.get(f['type'], 'facility')
-                shapes.append({'floorID': fid, 'kind': kind, 'name': f['name'] or '', 'rings': rings})
+                default_names = {'toilet': 'Restroom', 'cloakroom': 'Coat check', 'tickets': 'Tickets'}
+                name = f['name'] or default_names.get(f['type'], '')
+                # type keeps the source category (toilet, cafe, shop...) so the app can pick an icon.
+                shapes.append({'floorID': fid, 'kind': kind, 'type': f['type'], 'name': name,
+                               'latitude': lat, 'longitude': lng, 'rings': rings})
 
 others = [f for f in old['floors'] if f['museumID'] != 'met']
 json.dump({'floors': floors + others, 'rooms': rooms, 'shapes': shapes},

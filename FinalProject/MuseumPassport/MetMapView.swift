@@ -4,6 +4,21 @@
 import SwiftUI
 import MapKit
 
+// A gallery with its map polygon already built.
+struct RoomShape: Identifiable {
+    let id: String
+    let room: MapRoom
+    let polygon: MKPolygon
+}
+
+// A background shape or facility with its map polygon already built.
+// The id includes the floor, so MapKit redraws when the floor changes.
+struct BackgroundShape: Identifiable {
+    let id: String
+    let shape: MapShape
+    let polygon: MKPolygon
+}
+
 struct MetMapView: View {
     let floorID: String
     let routeIDs: [String]
@@ -11,8 +26,8 @@ struct MetMapView: View {
     let selectedID: String?
     @Binding var position: MapCameraPosition
     let onSelect: (String) -> Void
-    // How far away the camera is, in meters. Labels show when it is close.
-    @State private var distance: Double = 900
+    // How far away the camera is, in meters. More labels show when it is close.
+    @State private var distance: Double = 560
 
     // The Met's long side runs along Fifth Avenue.
     // Turning the map by 299 degrees makes Fifth Avenue go left to right.
@@ -23,56 +38,96 @@ struct MetMapView: View {
         centerCoordinateBounds: MKCoordinateRegion(center: center, latitudinalMeters: 1500, longitudinalMeters: 1500),
         minimumDistance: 120, maximumDistance: 3000)
 
-    private var rooms: [MapRoom] {
-        FloorMapData.shared.rooms(on: floorID)
-    }
-
-    private var shapes: [MapShape] {
-        FloorMapData.shared.shapes(on: floorID)
-    }
+    // The shapes of the current floor. They are built once per floor in loadFloor,
+    // because building hundreds of polygons on every redraw is slow.
+    @State private var rooms: [RoomShape] = []
+    @State private var background: [BackgroundShape] = []
+    @State private var facilities: [BackgroundShape] = []
 
     var body: some View {
         MapReader { proxy in
             Map(position: $position, bounds: Self.bounds) {
                 // Floor, corridors, staff areas, and facilities.
-                ForEach(0..<shapes.count, id: \.self) { index in
-                    MapPolygon(Self.polygon(shapes[index].rings))
-                        .foregroundStyle(Color(white: gray(for: shapes[index].kind)))
+                ForEach(background) { item in
+                    MapPolygon(item.polygon)
+                        .foregroundStyle(Color(white: gray(for: item.shape.kind)))
                         .stroke(Color(white: 0.7), lineWidth: 0.5)
                 }
                 // Galleries: white, gray on the route, black after check-in.
-                ForEach(rooms) { room in
-                    MapPolygon(Self.polygon(room.rings))
-                        .foregroundStyle(fill(for: room))
-                        .stroke(.black, lineWidth: lineWidth(for: room))
+                ForEach(rooms) { item in
+                    MapPolygon(item.polygon)
+                        .foregroundStyle(fill(for: item.room))
+                        .stroke(.black, lineWidth: lineWidth(for: item.room))
                 }
-                if distance < 300 {
-                    ForEach(rooms) { room in
-                        Annotation("", coordinate: CLLocationCoordinate2D(latitude: room.latitude, longitude: room.longitude)) {
-                            Text(room.number)
+                // A gallery number shows when its room is big enough on screen,
+                // so big rooms get numbers first and small rooms do not overlap.
+                ForEach(rooms) { item in
+                    if item.room.size / distance > 0.025 {
+                        Annotation("", coordinate: CLLocationCoordinate2D(latitude: item.room.latitude, longitude: item.room.longitude)) {
+                            Text(item.room.number)
                                 .font(.caption2)
-                                .foregroundStyle(checkedIn.contains(room.id) ? .white : .black)
+                                .foregroundStyle(checkedIn.contains(item.id) ? .white : .black)
                                 .allowsHitTesting(false)
                         }
                     }
                 }
+                // Icons for restrooms, places to eat, shops, and coat checks.
+                ForEach(facilities) { item in
+                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: item.shape.latitude,
+                                                                      longitude: item.shape.longitude)) {
+                        Image(systemName: item.shape.icon)
+                            .font(.caption2)
+                            .foregroundStyle(.white)
+                            .padding(4)
+                            .background(.black, in: Circle())
+                            .allowsHitTesting(false)
+                            .accessibilityLabel(item.shape.name)
+                    }
+                }
             }
             .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
+            // A new id makes the map draw again from scratch when the floor changes.
+            // Without it, the old floor's shapes stayed on screen.
+            .id(floorID)
             .onMapCameraChange { context in
                 distance = context.camera.distance
             }
             .onTapGesture { point in
                 // Turn the tapped screen point into a coordinate, then find its gallery.
                 if let coordinate = proxy.convert(point, from: .local) {
-                    for room in rooms {
-                        if Self.contains(coordinate, rings: room.rings) {
-                            onSelect(room.id)
+                    for item in rooms {
+                        if Self.contains(coordinate, rings: item.room.rings) {
+                            onSelect(item.id)
                             return
                         }
                     }
                 }
             }
         }
+        .onAppear { loadFloor() }
+        .onChange(of: floorID) { loadFloor() }
+    }
+
+    private func loadFloor() {
+        var newRooms: [RoomShape] = []
+        for room in FloorMapData.shared.rooms(on: floorID) {
+            newRooms.append(RoomShape(id: room.id, room: room, polygon: Self.polygon(room.rings)))
+        }
+        rooms = newRooms
+
+        var newBackground: [BackgroundShape] = []
+        var newFacilities: [BackgroundShape] = []
+        var number = 0
+        for shape in FloorMapData.shared.shapes(on: floorID) {
+            number += 1
+            let item = BackgroundShape(id: "\(floorID)-\(number)", shape: shape, polygon: Self.polygon(shape.rings))
+            newBackground.append(item)
+            if shape.icon != "" {
+                newFacilities.append(item)
+            }
+        }
+        background = newBackground
+        facilities = newFacilities
     }
 
     private func gray(for kind: String) -> Double {
