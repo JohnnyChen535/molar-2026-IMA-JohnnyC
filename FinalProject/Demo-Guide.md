@@ -7,7 +7,8 @@ Allow about 3 minutes. Use the current saved progress; there is no need to clear
 1. Open `MuseumPassport.xcodeproj` and run the MuseumPassport scheme.
 2. For an iPhone, select your development team in Signing & Capabilities and choose the connected phone as the run destination.
 3. Confirm the app opens and The Met floor map appears.
-4. Upload the FinalProject folder before adding the project link and Week 12 record to the course Wiki.
+4. Sign in on the Account page and check that the phone is online, so the ranking can load.
+5. Upload the FinalProject folder before adding the project link and Week 12 record to the course Wiki.
 
 ## Walkthrough
 
@@ -37,7 +38,11 @@ Allow about 3 minutes. Use the current saved progress; there is no need to clear
 
 6. Open Passport.
 
-   “Passport shows the stamps, the artwork cards I unlocked, and every check-in with its time. Twelve Met galleries earn the Met stamp.”
+   “Passport shows the stamps, my achievements, my records, and the artwork cards I unlocked. Every number is counted from my check-ins. With an account, my numbers are saved online and the ranking compares me with the other people who signed up.”
+
+   Open one collected artwork card, then one ranking. Show the Account page from the person button.
+
+   “The account uses Firebase. I did not add a package; the app sends the requests itself with URLSession and reads the JSON with Codable.”
 
 7. Open MoMA. Tap a gallery on the floor picture, then open Gallery 501 from the route list.
 
@@ -56,6 +61,8 @@ Allow about 3 minutes. Use the current saved progress; there is no need to clear
 - `MetMapView.swift` wraps an `MKMapView`. Each gallery is an `MKPolygon` whose points are latitudes and longitudes. `showFloor` removes the old floor's shapes and adds the new ones, without moving the camera. `rendererFor` picks each shape's color: white, gray for the route, black after check-in. When you tap, the map turns the screen point into a coordinate, and `contains` checks each gallery: it counts how many edges a line from the point crosses, and an odd number means inside.
 - `FloorMapCanvas.swift` shows the MoMA and Guggenheim pictures with pinch to zoom. MoMA's gallery points are fractions of the picture: an x value of 0.5 means halfway across. Multiplying by the picture's width and height gives the drawing position, and the same shapes are used to find the tapped gallery.
 - `MuseumView.swift` puts the floor picker, map, and gallery list on one screen, and shows the gallery sheet.
+- `Achievements.swift` works out every achievement from the check-ins with for loops. `minutes(at:)` groups a museum's check-ins by day and adds up the time from the first to the last one.
+- `AccountStore.swift` talks to Firebase. `signUp` and `signIn` post the email and password as JSON and get back a user id and a token. `sync` saves my name and three numbers in my own record, then loads every record and turns them into `Visitor` values. Firestore wraps each value in an object that names its type, like `{"integerValue": "12"}`, so small `Codable` structs match that shape.
 - `PassportStore.swift` keeps one array of check-ins. Stamps and counts are worked out from that array. It encodes the array as JSON data in UserDefaults and loads it when the app opens again.
 
 The main supplementary topic to explain is turning the official map's tile coordinates back into latitude and longitude (in `MapSources/build_met_map.py`), and drawing them with MapKit.
@@ -75,7 +82,14 @@ The main supplementary topic to explain is turning the official map's tile coord
 - [ ] Tap a small gallery after zooming and confirm the right one opens.
 - [ ] Check in a new gallery and check that the fill follows its room outline.
 - [ ] Undo a check-in and confirm the map and Passport update.
+- [ ] Check in twice at one museum a few minutes apart and confirm the time record grows.
+- [ ] Earn an achievement and confirm it shows a check mark.
 - [ ] Tap MoMA galleries on Floors 2, 4, and 5 and confirm the right one opens.
+- [ ] Create an account and confirm your name appears in all three rankings.
+- [ ] Sign out, sign in again, and confirm the ranking loads.
+- [ ] Try a wrong password and confirm the message is clear.
+- [ ] Check in a new gallery, open a ranking, and confirm your number went up.
+- [ ] Turn on Airplane Mode and confirm check-ins still work and the ranking shows a message.
 - [ ] Check in at the Guggenheim and confirm its stamp appears.
 - [ ] Close and reopen the app; confirm check-ins remain saved.
 - [ ] Try larger text and VoiceOver, using the gallery list.

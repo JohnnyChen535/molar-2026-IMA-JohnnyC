@@ -13,7 +13,7 @@ Open [MuseumPassport.xcodeproj](MuseumPassport.xcodeproj) in Xcode and run the M
 5. Tap "Check in here". The gallery turns black on the map. Route galleries also get a check mark in the list.
 6. Open Passport to see stamps, artwork cards, and every check-in with its date and time.
 
-All check-ins are manual and saved locally. A check-in can be undone from the gallery sheet. Location is optional. With it, the sidebar shows the distance to each place, and an arrival card appears when you are within 150 meters of one. NFC is deferred. There is no live ranking, automatic attendance verification, or automatic temporary-exhibition feed.
+All check-ins are manual and saved locally. A check-in can be undone from the gallery sheet. Location is optional. With it, the sidebar shows the distance to each place, and an arrival card appears when you are within 150 meters of one. NFC is deferred. There is no automatic attendance verification or automatic temporary-exhibition feed. An account is optional and is only needed for the online ranking.
 
 The interface uses system lists, navigation titles, and a segmented picker. There is one tab for exploring and one for the passport.
 
@@ -40,7 +40,42 @@ The city map page is styled as a notebook: cream paper, raw umber ink, a faint g
 
 Earning the Met stamp means the twelve-gallery route is complete; it does not mean the entire museum has been explored.
 
-The cards include title, artist or culture, date, an observation prompt, and an official collection link. Titles, dates, and gallery numbers come from the Met Collection API and were checked on December 3, 2026. Artworks can move, so they may change. The observation prompts were written for this app.
+The cards include title, artist or culture, date, a short introduction, a detail to look for, and an official collection link. Titles, dates, and gallery numbers come from the Met Collection API and were checked on December 3, 2026. Artworks can move, so they may change. The introductions and observation prompts were written for this app.
+
+## Achievements and records
+
+Passport shows five kinds of achievements from the proposal. All of them are worked out from the saved check-ins, so progress carries over between visits.
+
+- Museum Visit: check in anywhere at a museum (The Met, MoMA, the Guggenheim).
+- Exhibition Stamp: check in at 1, 10, 50, and 100 galleries.
+- Museum Explorer: finish a museum's twelve-gallery route.
+- City Explorer: visit all three New York museums.
+- Artwork Discovery: collect 1, 12, and all 24 artwork cards.
+
+Limited Exhibition (temporary exhibitions) is not built yet.
+
+Records show the time at each museum, the artworks collected, and the galleries visited. Time at a museum is the time from the first to the last check-in there on the same day, added up over all days. A day with a single check-in counts as 0 minutes.
+
+A collected artwork card opens from Passport. It shows the title, artist, date, a short introduction, and a detail to look for in person.
+
+## Accounts and online ranking
+
+The ranking compares real users. In Passport, tap the person button (or "Sign in to join the ranking") to create an account with a name, an email, and a password, or to sign in. After that, Passport shows three rankings: artworks collected, galleries visited, and time in museums. Your own row is bold. Pull down on a ranking to load it again.
+
+Accounts use Firebase Authentication (email and password), and the ranking is stored in Cloud Firestore. The app does not add the Firebase package. It sends plain HTTPS requests with `URLSession` and reads the JSON answers with `Codable`:
+
+- Sign up and sign in go to the Identity Toolkit REST endpoints. The answer has a user id, a token that works for one hour, and a longer token that gets a new one.
+- Each user has one record, `users/<user id>`, with four fields: name, artworks, galleries, and minutes. The app saves it when Passport or a ranking opens, then loads everyone's records and sorts them.
+
+What is stored online is only the name and the three numbers. The email and password stay with Firebase Authentication and are not in the ranking records. The password is never saved on the phone. The database rules let any signed-in user read the ranking, and let a user write only their own record, with a name of at most 30 characters.
+
+Things to know:
+
+- The app works without an account. Check-ins, stamps, achievements, and records never need the internet.
+- Check-ins stay on the phone. Signing in on another phone shows the same name but starts with that phone's check-ins.
+- The numbers are sent by the app, so they are not verified by a server.
+- The key in `AccountStore.swift` only names the Firebase project. Access is controlled by sign-in and the database rules, not by keeping the key secret.
+- The saved sign-in token is kept in UserDefaults to keep the code short. A shipped app would keep it in the Keychain.
 
 ## Real museum maps
 
@@ -69,7 +104,11 @@ Map versions, original drawings, geometry notes, attribution, and artwork refere
 - `CityMapView.swift`: the full-screen notebook map, pins, places sidebar, and arrival card.
 - `LocationModel.swift`: location updates and the check for a nearby place.
 - `NotebookStyle.swift`: the paper and ink colors, the handwriting font, and the grid.
-- `PassportView.swift`: stamps, artwork cards, and check-in history.
+- `PassportView.swift`: stamps, achievements, records, ranking links, artwork cards, and check-in history.
+- `Achievements.swift`: works out achievements, counts, and time at each museum from the check-ins.
+- `RankingView.swift`: the ranking page.
+- `AccountStore.swift`: sign up, sign in, sign out, saving your numbers, and loading the ranking, with `URLSession`.
+- `AccountView.swift`: the sign-in and create-account form.
 
 The Met map builds on MapKit from class. It uses `MKMapView` through `UIViewRepresentable`, with `MKPolygon` overlays, `MKPolygonRenderer` for their colors, and annotations for gallery numbers and icons. The city map uses SwiftUI's `Map` with `MapReader`. The picture maps use `UIViewRepresentable` and `UIScrollView`. These are supplementary topics beyond the class examples. The layout follows the idea of Apple's [Displaying an Indoor Map](https://developer.apple.com/documentation/mapkit/displaying-an-indoor-map) sample (indoor shapes drawn over MapKit), but no code from it is used.
 
@@ -91,6 +130,10 @@ On December 4, 2026 the notebook map, sidebar, and arrival card were checked in 
 
 Also on December 4, after a report that the Met map left the museum when switching floors on the iPhone, the Met map was rewritten with `MKMapView`. In the Simulator: after dragging the map and switching floors six times quickly, the map stayed in place and showed the right floor; choosing a gallery from the list moved the camera to it; tapping a gallery on the map opened it; and checking in turned it black.
 
+Later on December 4 the achievements were checked in the Simulator: Passport showed 4 of 13 achievements with progress for the rest, the records and the three ranking rows, the ranking page with "You" in fourth place among the sample visitors, and a collected artwork card with its introduction.
+
+On December 4 the account pages were also checked in the Simulator: the sign-in and create-account forms, the Passport ranking rows when signed out and signed in, and the message shown when the server refuses a request. A request to the database without signing in was refused, as the rules intend. Creating a real account, signing in, and seeing two users in the ranking still have to be tested on an iPhone.
+
 Still to test on an iPhone: switching Met floors after moving the map, the arrival card at a real place, direct taps on small galleries, pinch and drag on both kinds of map, the Guggenheim check-in, larger text, and VoiceOver.
 
 The [Week 12 Wiki draft](Week12-Wiki.md) summarizes progress for class. The [demo guide](Demo-Guide.md) includes a short walkthrough and an iPhone checklist.
@@ -99,7 +142,7 @@ The [Week 12 Wiki draft](Week12-Wiki.md) summarizes progress for class. The [dem
 
 The original [GitHub Wiki proposal](https://github.com/molab-itp/content-2026-ima/wiki/02%E2%80%90Johnny#final-project-proposal) calls for three city entries, one interactive museum, five checkpoints, and three artworks. This version started from that scope. The route has since grown to twelve galleries with one artwork each, check-ins are manual, and every numbered Met gallery can be checked in. [Wiki-Proposal.md](Wiki-Proposal.md) is a local proposal draft; [Design-Review.md](Design-Review.md) describes the earlier prototype.
 
-Next steps include peer feedback, real-device map tests, fuller gallery introductions, and deciding whether to bring back NFC. A gallery route for the Guggenheim, temporary exhibitions, and public rankings remain future extensions.
+Next steps include peer feedback, real-device map tests, fuller gallery introductions, and deciding whether to bring back NFC. A gallery route for the Guggenheim, temporary exhibitions (Limited Exhibition achievements), and saving check-ins to the account remain future extensions.
 
 ## Code references
 
@@ -113,6 +156,10 @@ Next steps include peer feedback, real-device map tests, fuller gallery introduc
 - [Apple: UIScrollView](https://developer.apple.com/documentation/uikit/uiscrollview)
 - [Apple: UIViewRepresentable](https://developer.apple.com/documentation/swiftui/uiviewrepresentable)
 - [Apple: JSONEncoder](https://developer.apple.com/documentation/foundation/jsonencoder)
+- [Apple: URLSession](https://developer.apple.com/documentation/foundation/urlsession)
+- [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth)
+- [Cloud Firestore REST API](https://firebase.google.com/docs/firestore/use-rest-api)
+- [Firestore security rules](https://firebase.google.com/docs/firestore/security/get-started)
 - [The Met Collection API](https://metmuseum.github.io/)
 - [MoMA collection data](https://github.com/MuseumofModernArt/collection) (CC0)
 - [Apple: CAShapeLayer](https://developer.apple.com/documentation/quartzcore/cashapelayer)

@@ -185,14 +185,7 @@ struct RoomView: View {
             }
 
             if let area {
-                Section("Artwork") {
-                    Text(area.artwork).font(.headline)
-                    Text("\(area.artist), \(area.date)").foregroundStyle(.secondary)
-                    Text(area.observation)
-                    if let url = URL(string: area.artworkSource) {
-                        Link("Collection record", destination: url)
-                    }
-                }
+                ArtworkSection(area: area)
             }
 
             if passport.isCheckedIn(room.id) {

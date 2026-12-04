@@ -80,3 +80,24 @@ These collection records supplied artwork titles, artist or culture, dates, and 
 - Gallery 822: [Wheat Field with Cypresses](https://www.metmuseum.org/art/collection/search/436535).
 
 The JSON endpoint is https://collectionapi.metmuseum.org/public/collection/v1/objects/{objectID}. No API credentials are included in the project.
+
+## Online ranking
+
+The ranking is stored in a Firebase project made for this class project (Authentication with email and password, and Cloud Firestore). The app uses the REST interfaces described at https://firebase.google.com/docs/reference/rest/auth and https://firebase.google.com/docs/firestore/use-rest-api. No Firebase code is bundled.
+
+The database rules:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 30;
+    }
+  }
+}
+```
