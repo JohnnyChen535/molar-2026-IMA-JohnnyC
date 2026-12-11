@@ -27,6 +27,17 @@ struct MuseumView: View {
         MuseumData.areas(for: museum.id)
     }
 
+    // The route galleries on the floor that is showing.
+    private var floorAreas: [ExhibitionArea] {
+        var result: [ExhibitionArea] = []
+        for area in routeAreas {
+            if let room = FloorMapData.shared.room(area.id), room.floorID == floorID {
+                result.append(area)
+            }
+        }
+        return result
+    }
+
     private var routeIDs: [String] {
         var ids: [String] = []
         for area in routeAreas {
@@ -83,26 +94,41 @@ struct MuseumView: View {
                     }
                 } else {
                     Section("Route \(passport.galleryCount(for: museum.id)) / \(routeAreas.count)") {
-                        ForEach(routeAreas) { area in
+                        // The list follows the floor picker.
+                        if floorAreas.isEmpty {
+                            Text("No route galleries on this floor.").foregroundStyle(.secondary)
+                        }
+                        ForEach(floorAreas) { area in
                             Button {
                                 showOnMap(area.id)
                             } label: {
                                 HStack {
-                                    Image(systemName: passport.isCheckedIn(area.id) ? "checkmark.circle.fill" : "circle")
                                     Text(area.name)
                                     Spacer()
+                                    if passport.isCheckedIn(area.id) {
+                                        Image(systemName: "checkmark")
+                                            .accessibilityLabel("Checked in")
+                                    }
                                     Text(area.number).foregroundStyle(.secondary)
+                                    // The arrow shows that the row opens the gallery.
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote)
+                                        .foregroundStyle(.tertiary)
+                                        .accessibilityHidden(true)
                                 }
                             }
                             .foregroundStyle(.primary)
                         }
                     }
-                    Section {
-                        HStack {
-                            Text("All galleries")
-                            Spacer()
-                            Text("\(passport.roomCount(for: museum.id)) / \(FloorMapData.shared.roomCount(for: museum.id))")
-                                .foregroundStyle(.secondary)
+                    // Only shown when the map has more galleries than the route.
+                    if FloorMapData.shared.roomCount(for: museum.id) > routeAreas.count {
+                        Section {
+                            HStack {
+                                Text("All galleries")
+                                Spacer()
+                                Text("\(passport.roomCount(for: museum.id)) / \(FloorMapData.shared.roomCount(for: museum.id))")
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -142,10 +168,9 @@ struct MuseumView: View {
         return ids
     }
 
-    // Switch to the gallery's floor, move the map to it, and open its details.
+    // Move the map to the gallery and open its details.
     private func showOnMap(_ id: String) {
         if let room = FloorMapData.shared.room(id) {
-            floorID = room.floorID
             // Only the Met map has a camera to move.
             if museum.id == "met" {
                 focusRoom = room

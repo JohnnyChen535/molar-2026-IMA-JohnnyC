@@ -1,6 +1,6 @@
 # Museum map sources
 
-Maps were checked on November 13, 2026. They are saved editions of official visitor resources, not live indoor navigation. Museum access and exhibition locations can change.
+Maps were checked on November 13, 2026. The Natural History map was added on December 11, 2026. They are saved editions of official visitor resources, not live indoor navigation. Museum access and exhibition locations can change.
 
 ## The Met
 
@@ -61,6 +61,38 @@ The MoMA route has twelve galleries. Its section names (Collection 1880s–1940s
 - Attribution: The Solomon R. Guggenheim Foundation.
 
 The app renders page 3 of this guide without changing the drawing. This is a building section showing gallery levels, not separate overhead floor plans. The guide's exhibition text belongs to its stated edition. No invented overhead room boundaries or check-in locations have been added.
+
+## American Museum of Natural History
+
+- Official map page: https://www.amnh.org/plan-your-visit/museum-map
+- Printable map linked there: https://www.amnh.org/content/download/385996/5752508/file/english-map.pdf
+- Downloaded on December 11, 2026 and saved as `AMNH-Map.pdf`. The file's own dates say it was made on August 28, 2026 and last changed on September 15, 2026.
+- Attribution: © 2026 American Museum of Natural History.
+
+`render_amnh_map.swift` draws the floor plans on pages 2–6 of this PDF as pictures for the Lower Level and Floors 1–4, without changing the drawing. The legend above each plan is left out, and so is the cover page:
+
+```
+swift MapSources/render_amnh_map.swift MapSources/AMNH-Map.pdf MuseumPassport/Maps
+```
+
+The printable map has no hall outlines that a program can read, so the eight route halls were traced by hand over the pictures, following the walls in the drawing. `build_amnh_map.py` holds those outlines and adds them to `MuseumMaps.json`:
+
+```
+python3 MapSources/build_amnh_map.py MuseumPassport/Maps/MuseumMaps.json
+```
+
+The Lower Level is shown but has no route halls. Only the eight route halls can be tapped; the other halls are part of the picture.
+
+Hall names follow the printable map. Facts on the exhibit cards were read from these pages on December 11, 2026. Introductions and observation prompts were written for this app. No photographs have been copied.
+
+- Ocean Life: [Blue Whale](https://www.amnh.org/exhibitions/permanent/ocean-life/blue-whale).
+- Meteorites: [Ahnighito](https://www.amnh.org/exhibitions/permanent/meteorites/meteorites/ahnighito).
+- Gems and Minerals: [Star of India](https://www.amnh.org/exhibitions/permanent/gems-minerals/star-of-india2).
+- African Mammals: [African Elephant](https://www.amnh.org/exhibitions/permanent/african-mammals/african-elephant).
+- Rotunda: [Barosaurus and Allosaurus](https://www.amnh.org/exhibitions/permanent/theodore-roosevelt-memorial/roosevelt-rotunda/barosaurus-and-allosaurus).
+- Pacific Peoples: [Rapa Nui (Easter Island) Moai Cast](https://www.amnh.org/exhibitions/permanent/pacific-peoples/easter-island-moai-cast).
+- Saurischian Dinosaurs: [Tyrannosaurus rex](https://www.amnh.org/exhibitions/permanent/saurischian-dinosaurs/tyrannosaurus-rex).
+- Ornithischian Dinosaurs: [Triceratops](https://www.amnh.org/exhibitions/permanent/ornithischian-dinosaurs/triceratops).
 
 ## Artwork records
 

@@ -24,6 +24,22 @@ struct ExhibitionArea: Identifiable {
     let artist: String
     let date: String
     let artworkSource: String
+
+    // "Gallery 501", or the hall's name when it has no number.
+    var label: String {
+        if number == "" {
+            return name
+        }
+        return "Gallery \(number)"
+    }
+
+    // The natural history museum shows specimens and models, not artworks.
+    var cardTitle: String {
+        if museumID == "amnh" {
+            return "Exhibit"
+        }
+        return "Artwork"
+    }
 }
 
 enum MuseumData {
@@ -34,7 +50,9 @@ enum MuseumData {
         Museum(id: "moma", name: "MoMA", neighborhood: "Midtown",
                latitude: 40.7614, longitude: -73.9776, guideURL: "https://www.moma.org/visit/guide/map"),
         Museum(id: "guggenheim", name: "Guggenheim", neighborhood: "Upper East Side",
-               latitude: 40.7830, longitude: -73.9590, guideURL: "https://www.guggenheim.org/plan-your-visit")
+               latitude: 40.7830, longitude: -73.9590, guideURL: "https://www.guggenheim.org/plan-your-visit"),
+        Museum(id: "amnh", name: "Natural History", neighborhood: "Upper West Side",
+               latitude: 40.7813, longitude: -73.9740, guideURL: "https://www.amnh.org/plan-your-visit/museum-map")
     ]
 
     // A place for showing the arrival prompt in class. It has no indoor map
@@ -227,7 +245,70 @@ enum MuseumData {
                        artworkSource: "https://www.moma.org/collection/works/79737")
     ]
 
-    static let areas = metAreas + momaAreas
+    // The American Museum of Natural History route. Hall names follow the museum's
+    // printable map, and the halls have no numbers. Facts come from the museum's
+    // exhibit pages, read on December 11, 2026. The observation prompts are my own.
+    // Here "artist" says what the object is, because nobody signed a meteorite.
+    static let amnhAreas = [
+        ExhibitionArea(id: "amnh-ocean-life", museumID: "amnh", number: "", name: "Ocean Life",
+                       introduction: "The Milstein Family Hall of Ocean Life has models of more than 750 sea creatures, from coral reefs to the deep sea.",
+                       artwork: "Blue Whale",
+                       about: "This 94-foot model weighs 21,000 pounds and hangs from the ceiling on a single steel pipe. It has been here since the hall opened in 1969.",
+                       observation: "Find the belly button, about four-fifths of the way down the body. It was added in a later renovation.",
+                       artist: "Foam and fiberglass model", date: "1969",
+                       artworkSource: "https://www.amnh.org/exhibitions/permanent/ocean-life/blue-whale"),
+        ExhibitionArea(id: "amnh-meteorites", museumID: "amnh", number: "", name: "Meteorites",
+                       introduction: "The Arthur Ross Hall of Meteorites shows more than 130 meteorites, with Moon rocks from the Apollo missions and rare pieces of Mars.",
+                       artwork: "Ahnighito",
+                       about: "This 34-ton piece of iron is part of the Cape York meteorite, which landed in Greenland thousands of years ago. It is the largest meteorite on display in any museum.",
+                       observation: "Look at the posts under it. They go through the floor to the bedrock under the building.",
+                       artist: "Iron meteorite", date: "about 4.5 billion years old",
+                       artworkSource: "https://www.amnh.org/exhibitions/permanent/meteorites/meteorites/ahnighito"),
+        ExhibitionArea(id: "amnh-gems-minerals", museumID: "amnh", number: "", name: "Gems and Minerals",
+                       introduction: "The Mignone Halls of Gems and Minerals show more than 5,000 specimens from 98 countries, and how minerals form and are used.",
+                       artwork: "Star of India",
+                       about: "At just over 563 carats, this is the largest gem-quality star sapphire known. It is about 2 billion years old.",
+                       observation: "Look for the star on its surface. It comes from tiny traces of another mineral inside the stone.",
+                       artist: "Star sapphire", date: "about 2 billion years old",
+                       artworkSource: "https://www.amnh.org/exhibitions/permanent/gems-minerals/star-of-india2"),
+        ExhibitionArea(id: "amnh-african-mammals", museumID: "amnh", number: "", name: "African Mammals",
+                       introduction: "The Akeley Hall of African Mammals has 28 habitat dioramas around a group of elephants. Carl Akeley first planned the hall in 1909.",
+                       artwork: "African Elephants",
+                       about: "Eight elephants stand together in the middle of the hall. The African elephant is the largest living land mammal.",
+                       observation: "Walk around the group. Both male and female African elephants have tusks. How many can you count?",
+                       artist: "Freestanding group of eight", date: "hall first planned in 1909",
+                       artworkSource: "https://www.amnh.org/exhibitions/permanent/african-mammals/african-elephant"),
+        ExhibitionArea(id: "amnh-rotunda", museumID: "amnh", number: "", name: "Rotunda",
+                       introduction: "The Theodore Roosevelt Rotunda is the grand hall behind the Central Park West entrance.",
+                       artwork: "Barosaurus and Allosaurus",
+                       about: "A Barosaurus rears up 50 feet in front of a stalking Allosaurus. It is the world's tallest freestanding dinosaur mount, built from casts because the real fossils are too heavy.",
+                       observation: "Walk on the path between the two dinosaurs and look up. Can you find the young Barosaurus?",
+                       artist: "Skeleton casts", date: "on view since the 1990s",
+                       artworkSource: "https://www.amnh.org/exhibitions/permanent/theodore-roosevelt-memorial/roosevelt-rotunda/barosaurus-and-allosaurus"),
+        ExhibitionArea(id: "amnh-pacific-peoples", museumID: "amnh", number: "", name: "Pacific Peoples",
+                       introduction: "The Margaret Mead Hall of Pacific Peoples shows cultures of the South Pacific islands, with dance masks from New Ireland and shadow puppets from Java.",
+                       artwork: "Rapa Nui (Easter Island) Moai Cast",
+                       about: "The moai of Rapa Nui are towering figures of ancestors, carved from volcanic rock. This plaster cast comes from a mold made on a museum expedition in 1934–1935.",
+                       observation: "Compare the size of the head with the rest of the figure. There are 887 moai on the island.",
+                       artist: "Plaster cast", date: "mold made 1934–1935",
+                       artworkSource: "https://www.amnh.org/exhibitions/permanent/pacific-peoples/easter-island-moai-cast"),
+        ExhibitionArea(id: "amnh-saurischian", museumID: "amnh", number: "", name: "Saurischian Dinosaurs",
+                       introduction: "This hall shows one of the two major groups of dinosaurs. Saurischians have grasping hands, with the thumb set apart from the other fingers.",
+                       artwork: "Tyrannosaurus rex",
+                       about: "Barnum Brown found this skeleton at Big Dry Creek, Montana, in 1908. The mount is about 45 percent real fossil and stands in a stalking pose, with its head low and tail out.",
+                       observation: "Look at the 4-foot jaw and the 6-inch teeth. Then find the tiny arms.",
+                       artist: "Fossil skeleton", date: "found in 1908",
+                       artworkSource: "https://www.amnh.org/exhibitions/permanent/saurischian-dinosaurs/tyrannosaurus-rex"),
+        ExhibitionArea(id: "amnh-ornithischian", museumID: "amnh", number: "", name: "Ornithischian Dinosaurs",
+                       introduction: "This hall shows the other major group of dinosaurs. Ornithischians have a hip bone that points backward, which may have helped hold a big stomach for digesting plants.",
+                       artwork: "Triceratops",
+                       about: "This Triceratops is 65 million years old. It has a large frill at the back of its skull, two long horns over its eyes, and a smaller horn on its nose.",
+                       observation: "Look at the side of the skull for a partly healed injury, maybe from a fight with another Triceratops.",
+                       artist: "Fossil skeleton", date: "65 million years old",
+                       artworkSource: "https://www.amnh.org/exhibitions/permanent/ornithischian-dinosaurs/triceratops")
+    ]
+
+    static let areas = metAreas + momaAreas + amnhAreas
 
     static func areas(for museumID: String) -> [ExhibitionArea] {
         var result: [ExhibitionArea] = []

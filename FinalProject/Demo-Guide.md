@@ -18,7 +18,7 @@ Allow about 3 minutes. Use the current saved progress; there is no need to clear
 
    Then show the notebook map: drag it, and tap the list button to slide in the places sidebar with the distance to each museum.
 
-   “Museum Passport helps me keep a personal record of museum visits. My first version has three museums in New York, with one interactive route at The Met.”
+   “Museum Passport helps me keep a personal record of museum visits. This version has four museums in New York, with gallery routes at The Met, MoMA, and the Natural History museum.”
 
 2. Select The Met.
 
@@ -32,13 +32,15 @@ Allow about 3 minutes. Use the current saved progress; there is no need to clear
 
    “Every one of the 440 numbered galleries can be checked in. The twelve gray ones are my route, with introductions and artworks, and they earn the Met stamp. A check-in saves the gallery ID and the time, and the map fills that room in black.”
 
-5. Tap a Floor 2 gallery in the list while Floor 1 is showing.
+5. Switch to Floor 2 with the picker, then tap a gallery in the list.
 
-   “The list and the map are connected, so the map switches to the right floor.”
+   “The list follows the floor picker, so it shows the route galleries on the floor I am looking at. Tapping one moves the map to it. A classmate who tested the app could not find the Floor 2 galleries, so I changed the list to work this way.”
 
 6. Open Passport.
 
-   “Passport shows the stamps, my achievements, my records, and the artwork cards I unlocked. Every number is counted from my check-ins. With an account, my numbers are saved online and the ranking compares me with the other people who signed up.”
+   Turn the pages by swiping left, or with the arrows at the bottom: stamps, achievements, records, the card albums, and the check-in diary.
+
+   “Passport is a notebook. It shows the stamps, my achievements, my records, and the cards I unlocked, and each page is drawn in its own way. Every number is counted from my check-ins. With an account, my numbers are saved online and the ranking compares me with the other people who signed up.”
 
    Open one collected artwork card, then one ranking. Show the Account page from the person button.
 
@@ -48,21 +50,23 @@ Allow about 3 minutes. Use the current saved progress; there is no need to clear
 
    “MoMA uses the museum's own floor pictures. I read each gallery's shape from the official SVG file, so the galleries can be tapped. The Starry Night is in Gallery 501, according to MoMA's open collection data.”
 
-8. If time allows, relaunch the app to show saved progress, or open the Guggenheim.
+8. If time allows, relaunch the app to show saved progress, or open Natural History and tap the Ocean Life hall on Floor 1.
 
-   “Progress is stored on this phone. The Guggenheim has its map and one check-in for now. NFC and a Guggenheim route are future work.”
+   “Progress is stored on this phone. The Natural History museum uses its printable map, and I traced eight famous halls over it. The Guggenheim has its map and one check-in for now. NFC and a Guggenheim route are future work.”
 
 ## Explaining the code
 
-- `CityMapView.swift` is the notebook map. The map is made gray and then tinted with two blend modes: screen turns dark lines into the ink color, and multiply turns white into the paper color. The pins are drawn above the map; `placePins` asks the map where each coordinate is on the screen every time the map moves.
+- `CityMapView.swift` is the notebook map. The map is made gray and then tinted with two blend modes: screen turns dark lines into the ink color, and multiply turns white into the paper color. The pins are drawn above the map; `placePins` asks the map where each coordinate is on the screen every time the map moves. The names of the three museums around Central Park go on different sides of their pins so they do not cover each other.
 - `LocationModel.swift` gets location updates. For each update, a for loop measures the distance to every place and remembers one that is closer than 150 meters.
-- `MuseumData.swift` contains the museums and the twelve Met route galleries, each with an artwork from the Met Collection API. Each gallery has a `museumID`, so a for loop can find the galleries of one museum.
+- `MuseumData.swift` contains the museums and their route galleries. The Met's artworks come from the Met Collection API, and the Natural History exhibits come from the museum's exhibit pages. Each gallery has a `museumID`, so a for loop can find the galleries of one museum.
 - `FloorMapData.swift` reads the floors, galleries, and gray background shapes from the bundled JSON file. `MapSources/build_met_map.py` made that file from the official map geometry.
 - `MetMapView.swift` wraps an `MKMapView`. Each gallery is an `MKPolygon` whose points are latitudes and longitudes. `showFloor` removes the old floor's shapes and adds the new ones, without moving the camera. `rendererFor` picks each shape's color: white, gray for the route, black after check-in. When you tap, the map turns the screen point into a coordinate, and `contains` checks each gallery: it counts how many edges a line from the point crosses, and an odd number means inside.
-- `FloorMapCanvas.swift` shows the MoMA and Guggenheim pictures with pinch to zoom. MoMA's gallery points are fractions of the picture: an x value of 0.5 means halfway across. Multiplying by the picture's width and height gives the drawing position, and the same shapes are used to find the tapped gallery.
-- `MuseumView.swift` puts the floor picker, map, and gallery list on one screen, and shows the gallery sheet.
+- `FloorMapCanvas.swift` shows the MoMA, Guggenheim, and Natural History pictures with pinch to zoom. The gallery points are fractions of the picture: an x value of 0.5 means halfway across. Multiplying by the picture's width and height gives the drawing position, and the same shapes are used to find the tapped gallery.
+- `MuseumView.swift` puts the floor picker, map, and gallery list on one screen, and shows the gallery sheet. `floorAreas` is a for loop that keeps the route galleries whose room is on the picked floor.
 - `Achievements.swift` works out every achievement from the check-ins with for loops. `minutes(at:)` groups a museum's check-ins by day and adds up the time from the first to the last one.
 - `AccountStore.swift` talks to Firebase. `signUp` and `signIn` post the email and password as JSON and get back a user id and a token. `sync` saves my name and three numbers in my own record, then loads every record and turns them into `Visitor` values. Firestore wraps each value in an object that names its type, like `{"integerValue": "12"}`, so small `Codable` structs match that shape.
+- `PassportView.swift` is the Passport notebook. A `TabView` with the page style holds the pages, and `page` is a `@State` number that says which one is open. Swiping changes it, and the two arrows add or subtract one. `pageCount` is three fixed pages, plus one album for each museum with a route, plus the diary pages. `diaryPage` shows twelve check-ins: page 0 shows rows 0 to 11, page 1 shows rows 12 to 23.
+- `NotebookParts.swift` has the small drawn pieces. `PenLine` and `ReceiptShape` are `Shape`s: each one builds a `Path` by moving to a point and adding lines. The zigzag edge of the receipt is a for loop that goes down and up across the bottom.
 - `PassportStore.swift` keeps one array of check-ins. Stamps and counts are worked out from that array. It encodes the array as JSON data in UserDefaults and loads it when the app opens again.
 
 The main supplementary topic to explain is turning the official map's tile coordinates back into latitude and longitude (in `MapSources/build_met_map.py`), and drawing them with MapKit.
@@ -77,6 +81,7 @@ The main supplementary topic to explain is turning the official map's tile coord
 - [ ] Tap outside the galleries and confirm nothing opens.
 - [ ] Move and zoom the Met map, then switch floors back and forth quickly; confirm the map stays where it was.
 - [ ] Switch floors and confirm each floor lines up with the building on the map.
+- [ ] Switch floors and confirm the list shows only that floor's route galleries.
 - [ ] Zoom in and confirm more gallery numbers appear without overlapping.
 - [ ] Confirm the facility icons sit in the right places.
 - [ ] Tap a small gallery after zooming and confirm the right one opens.
@@ -84,6 +89,8 @@ The main supplementary topic to explain is turning the official map's tile coord
 - [ ] Undo a check-in and confirm the map and Passport update.
 - [ ] Check in twice at one museum a few minutes apart and confirm the time record grows.
 - [ ] Earn an achievement and confirm it shows a check mark.
+- [ ] Turn every Passport page by swiping and with the arrows.
+- [ ] Open a ranking while signed in and confirm your row is highlighted.
 - [ ] Tap MoMA galleries on Floors 2, 4, and 5 and confirm the right one opens.
 - [ ] Create an account and confirm your name appears in all three rankings.
 - [ ] Sign out, sign in again, and confirm the ranking loads.
@@ -91,5 +98,7 @@ The main supplementary topic to explain is turning the official map's tile coord
 - [ ] Check in a new gallery, open a ranking, and confirm your number went up.
 - [ ] Turn on Airplane Mode and confirm check-ins still work and the ranking shows a message.
 - [ ] Check in at the Guggenheim and confirm its stamp appears.
+- [ ] Open Natural History, tap a hall on each floor, and confirm the right card opens.
+- [ ] Check in and confirm the phone gives a short tap.
 - [ ] Close and reopen the app; confirm check-ins remain saved.
 - [ ] Try larger text and VoiceOver, using the gallery list.

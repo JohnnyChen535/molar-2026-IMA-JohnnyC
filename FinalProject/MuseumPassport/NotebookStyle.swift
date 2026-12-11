@@ -1,10 +1,14 @@
 import SwiftUI
 
-// Colors and fonts for the notebook look of the city map:
+// Colors and fonts for the notebook look of the city map and Passport:
 // cream paper with raw umber ink.
 enum NotebookStyle {
     static let paper = Color(red: 0.96, green: 0.92, blue: 0.82)
     static let ink = Color(red: 0.42, green: 0.30, blue: 0.18)
+    // A lighter slip of paper glued on the page, like a receipt or a photo card.
+    static let slip = Color(red: 0.99, green: 0.97, blue: 0.91)
+    // A darker note taped on the page.
+    static let note = Color(red: 0.90, green: 0.83, blue: 0.69)
 
     // A handwriting font that comes with iOS.
     static func font(_ size: CGFloat) -> Font {

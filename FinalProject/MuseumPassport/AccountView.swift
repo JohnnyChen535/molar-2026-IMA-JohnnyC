@@ -58,6 +58,11 @@ struct AccountView: View {
                     }
                     .disabled(account.isBusy || email.isEmpty || password.isEmpty)
 
+                    // Signing in takes a moment on a slow network.
+                    if account.isBusy {
+                        ProgressView()
+                    }
+
                     if account.message != "" {
                         Text(account.message).foregroundStyle(.red)
                     }

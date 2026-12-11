@@ -77,7 +77,7 @@ struct CityMapView: View {
                 ForEach(MuseumData.places) { place in
                     if let point = pinPoints[place.id] {
                         pin(place)
-                            .position(x: point.x, y: point.y + 12)
+                            .position(x: point.x, y: point.y)
                     }
                 }
             }
@@ -96,23 +96,68 @@ struct CityMapView: View {
         pinPoints = points
     }
 
+    // A pin is a round icon with the place's name next to it.
+    // Three museums sit close together around Central Park, so their names
+    // go on different sides and do not cover each other.
+    // A frame with no size puts one edge of the pin on the map point,
+    // and the offset of 17 moves the middle of the 34-point icon onto it.
+    @ViewBuilder
     private func pin(_ place: Museum) -> some View {
-        Button {
-            selectedPlace = place
-        } label: {
-            VStack(spacing: 0) {
-                Image(systemName: icon(for: place))
-                    .foregroundStyle(NotebookStyle.paper)
-                    .padding(8)
-                    .background(NotebookStyle.ink, in: Circle())
-                Text(place.name)
-                    .font(NotebookStyle.font(13))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 6)
-                    .background(NotebookStyle.paper, in: Capsule())
-                    .overlay(Capsule().stroke(NotebookStyle.ink, lineWidth: 1))
+        if place.id == "amnh" {
+            // West of the park: the name goes on the left.
+            Button {
+                selectedPlace = place
+            } label: {
+                HStack(spacing: 2) {
+                    pinName(place)
+                    pinIcon(place)
+                }
             }
+            .fixedSize()
+            .frame(width: 0, height: 0, alignment: .trailing)
+            .offset(x: 17)
+        } else if place.id == "guggenheim" {
+            // Just north of the Met: the name goes above.
+            Button {
+                selectedPlace = place
+            } label: {
+                VStack(spacing: 0) {
+                    pinName(place)
+                    pinIcon(place)
+                }
+            }
+            .fixedSize()
+            .frame(width: 0, height: 0, alignment: .bottom)
+            .offset(y: 17)
+        } else {
+            Button {
+                selectedPlace = place
+            } label: {
+                VStack(spacing: 0) {
+                    pinIcon(place)
+                    pinName(place)
+                }
+            }
+            .fixedSize()
+            .frame(width: 0, height: 0, alignment: .top)
+            .offset(y: -17)
         }
+    }
+
+    private func pinIcon(_ place: Museum) -> some View {
+        Image(systemName: icon(for: place))
+            .foregroundStyle(NotebookStyle.paper)
+            .frame(width: 34, height: 34)
+            .background(NotebookStyle.ink, in: Circle())
+    }
+
+    private func pinName(_ place: Museum) -> some View {
+        Text(place.name)
+            .font(NotebookStyle.font(13))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 6)
+            .background(NotebookStyle.paper, in: Capsule())
+            .overlay(Capsule().stroke(NotebookStyle.ink, lineWidth: 1))
     }
 
     private var topBar: some View {

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// Shows a museum's own map picture (MoMA and the Guggenheim) with pinch to zoom.
+// Shows a museum's own map picture (MoMA, the Guggenheim, and Natural History) with pinch to zoom.
 // Galleries drawn on top of the picture can be tapped.
 // UIScrollView handles the zooming, and CAShapeLayer draws the gallery shapes.
 // https://developer.apple.com/documentation/uikit/uiscrollview
@@ -113,6 +113,10 @@ class MuseumMapScrollView: UIScrollView {
     // MoMA's pictures are wide, and the galleries are only on one side.
     private func zoomToGalleries() {
         if rooms.isEmpty {
+            return
+        }
+        // A picture that is close to square already fits the screen.
+        if mapImage.bounds.width < mapImage.bounds.height * 2 {
             return
         }
         var minX = 1.0
